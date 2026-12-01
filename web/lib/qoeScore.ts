@@ -1,0 +1,132 @@
+// Home QoE score (preview): one 0–100 number per home from six dimensions, each the mean of
+// metrics mapped linearly between a "good" (100) and a "bad" (0) anchor. The total is the
+// weighted mean of the measured dimensions, capped at the weakest dimension + QOE_CAP_MARGIN.
+// Proposal: https://claude.ai/artifact/U7khdwC92HmAeeKpcsRFUb — weights and anchors are starting
+// points, not calibrated yet. Pure: the metrics themselves are in qoeMetrics.ts.
+
+import type { McpNetwork } from "@/web/lib/mcpNetwork";
+import type { EventItem } from "@/web/lib/eventItems";
+import type { Selection } from "@/web/lib/topologySelection";
+import { measureDimensions } from "@/web/lib/qoeMetrics";
+
+export type QoeDimensionId = "availability" | "wan" | "backhaul" | "coverage" | "clients" | "airtime";
+
+export const QOE_DIMENSIONS: { id: QoeDimensionId; label: string; weight: number }[] = [
+  { id: "availability", label: "Availability", weight: 25 },
+  { id: "wan", label: "Internet", weight: 20 },
+  { id: "backhaul", label: "Backhaul", weight: 20 },
+  { id: "coverage", label: "Coverage", weight: 15 },
+  { id: "clients", label: "Clients", weight: 10 },
+  { id: "airtime", label: "Airtime", weight: 10 },
+];
+
+/** The total may be at most this far above the weakest measured dimension. */
+export const QOE_CAP_MARGIN = 15;
+
+export interface QoeMetric {
+  label: string;
+  /** What was measured, as shown ("2 in 30 days", "17% of 6"). */
+  value: string;
+  score: number;
+  /** Why points were lost, naming the device / link to look at; only when score < 100. */
+  reason?: string;
+  target?: Selection | null;
+}
+
+/** A dimension as measured: metrics, or why there are none. */
+export interface MeasuredDimension {
+  metrics: QoeMetric[];
+  /** Inputs not read (yet): "events loading", "speed test". Listed under the score. */
+  missing: string[];
+  /** Why the dimension doesn't apply to this home ("Single access point"); not "missing". */
+  notApplicable?: string;
+}
+
+export interface QoeDimension extends MeasuredDimension {
+  id: QoeDimensionId;
+  label: string;
+  weight: number;
+  /** Mean of its metrics; null when nothing was measured. */
+  score: number | null;
+}
+
+export interface QoeReason {
+  text: string;
+  dimension: QoeDimensionId;
+  /** Points of the weighted average this metric costs (before the cap). */
+  points: number;
+  target: Selection | null;
+}
+
+export interface QoeScore {
+  /** Capped total; null when no dimension could be measured. */
+  overall: number | null;
+  /** Weighted average before the cap. */
+  average: number | null;
+  /** The dimension that capped the total, when the cap applied. */
+  cappedBy: QoeDimensionId | null;
+  dimensions: QoeDimension[];
+  /** Largest losses first. */
+  reasons: QoeReason[];
+  missing: string[];
+}
+
+export interface QoeInput {
+  network: McpNetwork;
+  /** The activity-log rows (buildEventItems); null while loading or after a failed read. */
+  events: EventItem[] | null;
+  eventsState: "loading" | "ready" | "error";
+  now: number;
+}
+
+export function computeQoe(input: QoeInput): QoeScore {
+  const measured = measureDimensions(input);
+  const dimensions: QoeDimension[] = QOE_DIMENSIONS.map((d) => {
+    const m = measured[d.id];
+    const score = m.metrics.length ? Math.round(m.metrics.reduce((s, x) => s + x.score, 0) / m.metrics.length) : null;
+    return { ...d, ...m, score };
+  });
+
+  const scored = dimensions.filter((d) => d.score != null);
+  const totalWeight = scored.reduce((s, d) => s + d.weight, 0);
+  if (!scored.length || !totalWeight) {
+    return { overall: null, average: null, cappedBy: null, dimensions, reasons: [], missing: collectMissing(dimensions) };
+  }
+
+  const average = scored.reduce((s, d) => s + d.weight * (d.score as number), 0) / totalWeight;
+  const weakest = scored.reduce((a, b) => ((b.score as number) < (a.score as number) ? b : a));
+  const cap = (weakest.score as number) + QOE_CAP_MARGIN;
+  const capped = cap < average;
+
+  const reasons: QoeReason[] = [];
+  for (const d of scored) {
+    for (const m of d.metrics) {
+      if (m.score >= 100 || !m.reason) continue;
+      const points = ((100 - m.score) / d.metrics.length) * (d.weight / totalWeight);
+      reasons.push({ text: m.reason, dimension: d.id, points: Math.round(points), target: m.target ?? null });
+    }
+  }
+  reasons.sort((a, b) => b.points - a.points);
+
+  return {
+    overall: Math.round(capped ? cap : average),
+    average: Math.round(average),
+    cappedBy: capped ? weakest.id : null,
+    dimensions,
+    reasons: reasons.filter((r) => r.points > 0),
+    missing: collectMissing(dimensions),
+  };
+}
+
+function collectMissing(dimensions: QoeDimension[]): string[] {
+  return [...new Set(dimensions.flatMap((d) => d.missing))];
+}
+
+/** Lowest score shown green / yellow; below `fair` is red. */
+export const QOE_TONE = { good: 80, fair: 60 };
+
+/** Status tone for a 0–100 score (colour only; no rating words until the team decides on labels). */
+export function qoeTone(score: number | null): "good" | "fair" | "poor" | "neutral" {
+  if (score == null) return "neutral";
+  return score >= QOE_TONE.good ? "good" : score >= QOE_TONE.fair ? "fair" : "poor";
+}

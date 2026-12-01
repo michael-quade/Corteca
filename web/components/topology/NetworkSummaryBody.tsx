@@ -5,7 +5,9 @@ import { cn } from "@/web/lib/utils";
 import { StatusPill } from "@/web/components/corteca/StatusPill";
 import { SUMMARY_BANDS, type NetworkSummary } from "@/web/lib/networkSummary";
 import type { Band } from "@/web/lib/topologyFlow";
-import type { ClientFilters } from "@/web/lib/topologySelection";
+import type { ClientFilters, Selection } from "@/web/lib/topologySelection";
+import type { QoeScore } from "@/web/lib/qoeScore";
+import { QoeSummary } from "./QoeSummary";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -46,8 +48,10 @@ function capturedLabel(iso: string): string {
 }
 
 /** The open drawer's content: status, gateway, APs by model, clients by WiFi band / wired. */
-export function NetworkSummaryBody({ summary, capturedAt, filters, onFiltersChange }: {
+export function NetworkSummaryBody({ summary, qoe, onSelect, capturedAt, filters, onFiltersChange }: {
   summary: NetworkSummary;
+  qoe: QoeScore;
+  onSelect: (s: Selection) => void;
   capturedAt: string | null;
   filters: ClientFilters;
   onFiltersChange: (f: ClientFilters) => void;
@@ -66,6 +70,8 @@ export function NetworkSummaryBody({ summary, capturedAt, filters, onFiltersChan
         {gateway && <StatusPill tone={gateway.online ? "good" : "poor"}>{gateway.online ? "Online" : "Offline"}</StatusPill>}
         {capturedAt && <span className="text-xs text-neutral-500" title={capturedAt}>data {capturedLabel(capturedAt)}</span>}
       </div>
+
+      <QoeSummary qoe={qoe} onSelect={onSelect} />
 
       <dl className="space-y-1.5 border-t border-neutral-100 pt-3">
         {gateway && <Row label="Gateway">{gateway.model || "—"}</Row>}

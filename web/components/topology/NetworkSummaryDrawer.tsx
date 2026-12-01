@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import { cn } from "@/web/lib/utils";
 import type { McpNetwork } from "@/web/lib/mcpNetwork";
 import { summariseNetwork } from "@/web/lib/networkSummary";
-import type { ClientFilters } from "@/web/lib/topologySelection";
+import { computeQoe } from "@/web/lib/qoeScore";
+import type { ClientFilters, Selection } from "@/web/lib/topologySelection";
+import { useEvents } from "@/web/components/events/EventsContext";
 import { NetworkSummaryBody } from "./NetworkSummaryBody";
 import { PANEL_GAP } from "./useDetailPanel";
 import { SUMMARY_ROW_H, SUMMARY_W, type SummaryDrawerState } from "./useSummaryDrawer";
@@ -23,21 +25,33 @@ const SummaryIcon = () => (
  * opens and folds). Folded it is a one-line row; with a detail panel open the row takes the
  * panel's width and the panel sits below it.
  */
-export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFiltersChange }: {
+export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFiltersChange, onSelect }: {
   network: McpNetwork;
   state: SummaryDrawerState;
   /** The detail panel's width while one is open, else null. */
   panelWidth: number | null;
   filters: ClientFilters;
   onFiltersChange: (f: ClientFilters) => void;
+  /** Selects the device / link behind a QoE reason. */
+  onSelect: (s: Selection) => void;
 }) {
   const summary = useMemo(() => summariseNetwork(network), [network]);
+  const ev = useEvents();
+  const load = ev?.load;
+  const items = ev?.items;
+  const now = ev?.now;
+  const qoe = useMemo(() => computeQoe({
+    network,
+    events: load === "ready" ? items ?? [] : null,
+    eventsState: load === "ready" ? "ready" : load === "error" ? "error" : "loading",
+    now: now ?? Date.now(),
+  }), [network, load, items, now]);
   const { open, overPanel, toggle } = state;
   const width = panelWidth ?? SUMMARY_W;
   const maxHeight = open
     ? `calc(100% - ${2 * PANEL_GAP + (panelWidth == null ? MINIMAP_ROOM : 0)}px)`
     : undefined;
-  const line = `${summary.aps.total} AP${summary.aps.total === 1 ? "" : "s"} · ${summary.clients.total} client${summary.clients.total === 1 ? "" : "s"}`;
+  const line = `${qoe.overall != null ? `QoE ${qoe.overall} · ` : ""}${summary.aps.total} AP${summary.aps.total === 1 ? "" : "s"} · ${summary.clients.total} client${summary.clients.total === 1 ? "" : "s"}`;
 
   return (
     <section
@@ -68,7 +82,7 @@ export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFi
       </button>
       {open && (
         <div className="min-h-0 overflow-y-auto">
-          <NetworkSummaryBody summary={summary} capturedAt={network.capturedAt} filters={filters} onFiltersChange={onFiltersChange} />
+          <NetworkSummaryBody summary={summary} qoe={qoe} onSelect={onSelect} capturedAt={network.capturedAt} filters={filters} onFiltersChange={onFiltersChange} />
         </div>
       )}
     </section>

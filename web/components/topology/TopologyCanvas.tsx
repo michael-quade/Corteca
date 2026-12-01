@@ -279,7 +279,7 @@ function Canvas(props: TopologyCanvasProps) {
               state={summary}
               panelWidth={selection ? panel.width : null}
               filters={filters}
-              onFiltersChange={onFiltersChange}
+              onFiltersChange={onFiltersChange} onSelect={onSelect}
             />
           )}
         </div>
