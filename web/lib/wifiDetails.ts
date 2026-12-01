@@ -42,7 +42,9 @@ function radioOk(v: unknown): ApRadio | null {
     transmit: numOrNull(r.transmit),
     receiveSelf: numOrNull(r.receiveSelf),
     receiveOther: numOrNull(r.receiveOther),
+    receiveOtherAvg: numOrNull(r.receiveOtherAvg),
     noiseDbm: numOrNull(r.noiseDbm),
+    noiseDbmAvg: numOrNull(r.noiseDbmAvg),
     bssids: Array.isArray(r.bssids) ? r.bssids.filter((b): b is string => typeof b === "string").map(colon) : [],
     backhaulStaMac: typeof r.backhaulStaMac === "string" ? colon(r.backhaulStaMac) : null,
   };

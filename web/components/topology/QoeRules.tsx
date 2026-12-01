@@ -1,6 +1,6 @@
 "use client";
 
-import { QOE_DIMENSIONS } from "@/web/lib/qoeScore";
+import { QOE_DIMENSIONS, formatWeight } from "@/web/lib/qoeScore";
 import { AIRTIME_SMOOTHING, QOE_ANCHORS, QOE_RULES, describeAnchor, type QoeAnchor } from "@/web/lib/qoeAnchors";
 
 const ANCHORS: QoeAnchor[] = Object.values(QOE_ANCHORS);
@@ -12,7 +12,7 @@ export function QoeRules() {
       {QOE_DIMENSIONS.map((d) => (
         <div key={d.id}>
           <p className="font-semibold text-neutral-800">
-            {d.label} <span className="font-normal text-neutral-500">· weight {d.weight}{d.capsTotal === false && " · never pulls the total down"}</span>
+            {d.label} <span className="font-normal text-neutral-500">· weight {formatWeight(d.weight)}</span>
           </p>
           <ul className="mt-0.5 space-y-0.5">
             {QOE_RULES.filter((r) => r.dimension === d.id).map((r) => (

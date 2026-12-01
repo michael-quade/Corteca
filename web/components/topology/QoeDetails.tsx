@@ -1,16 +1,16 @@
 "use client";
 
 import { cn } from "@/web/lib/utils";
-import type { QoeScore } from "@/web/lib/qoeScore";
+import { formatWeight, type QoeScore } from "@/web/lib/qoeScore";
 
 /** Every metric behind the Home QoE score: what was measured and what it scored, per dimension. */
-export function QoeDetails({ qoe, capMargin }: { qoe: QoeScore; capMargin: number }) {
+export function QoeDetails({ qoe }: { qoe: QoeScore }) {
   return (
     <div className="space-y-2.5 rounded-lg bg-neutral-50 p-2.5 text-[11px]">
       {qoe.dimensions.map((d) => (
         <div key={d.id} className="space-y-0.5">
           <p className="flex justify-between font-semibold text-neutral-800">
-            <span>{d.label} <span className="font-normal text-neutral-500">· weight {d.weight}</span></span>
+            <span>{d.label} <span className="font-normal text-neutral-500">· weight {formatWeight(d.weight)}</span></span>
             <span className="tabular-nums">{d.score ?? "—"}</span>
           </p>
           {d.metrics.map((m) => (
@@ -25,8 +25,8 @@ export function QoeDetails({ qoe, capMargin }: { qoe: QoeScore; capMargin: numbe
         </div>
       ))}
       <p className="border-t border-neutral-200 pt-2 text-neutral-500">
-        A dimension is the mean of its metrics; the total is their weighted mean, minus up to 15 when it is more
-        than {capMargin} above the weakest (Availability (30 days) and Cloud connection never count as weakest). The (i) next to Home QoE explains every step.
+        A dimension is the mean of its metrics; the score is the weighted mean of the dimensions, with no cap. The (i)
+        next to Home QoE explains every step.
       </p>
     </div>
   );

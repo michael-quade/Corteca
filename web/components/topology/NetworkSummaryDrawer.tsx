@@ -7,6 +7,7 @@ import { summariseNetwork } from "@/web/lib/networkSummary";
 import { computeQoe } from "@/web/lib/qoeScore";
 import type { ClientFilters, Selection } from "@/web/lib/topologySelection";
 import { useEvents } from "@/web/components/events/EventsContext";
+import { useAirtimeSamples } from "@/web/lib/useAirtimeSamples";
 import { NetworkSummaryBody } from "./NetworkSummaryBody";
 import { PANEL_GAP } from "./useDetailPanel";
 import { SUMMARY_ROW_H, SUMMARY_W, type SummaryDrawerState } from "./useSummaryDrawer";
@@ -40,18 +41,21 @@ export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFi
   const load = ev?.load;
   const items = ev?.items;
   const now = ev?.now;
+  const gatewayMac = network.aps.find((a) => a.role === "root")?.mac ?? null;
+  const airtime = useAirtimeSamples(gatewayMac, network.capturedAt ?? "no-time");
   const qoe = useMemo(() => computeQoe({
     network,
     events: load === "ready" ? items ?? [] : null,
     eventsState: load === "ready" ? "ready" : load === "error" ? "error" : "loading",
+    airtime,
     now: now ?? Date.now(),
-  }), [network, load, items, now]);
+  }), [network, load, items, now, airtime]);
   const { open, overPanel, toggle } = state;
   const width = panelWidth ?? SUMMARY_W;
   const maxHeight = open
     ? `calc(100% - ${2 * PANEL_GAP + (panelWidth == null ? MINIMAP_ROOM : 0)}px)`
     : undefined;
-  const line = `${qoe.overall != null ? `QoE ${qoe.overall} · ` : ""}${summary.aps.total} AP${summary.aps.total === 1 ? "" : "s"} · ${summary.clients.total} client${summary.clients.total === 1 ? "" : "s"}`;
+  const line = `${qoe.overall != null ? `QoE ${qoe.progress.waiting.length ? "…" : qoe.overall} · ` : ""}${summary.aps.total} AP${summary.aps.total === 1 ? "" : "s"} · ${summary.clients.total} client${summary.clients.total === 1 ? "" : "s"}`;
 
   return (
     <section

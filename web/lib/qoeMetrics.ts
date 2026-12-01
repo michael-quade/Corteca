@@ -7,6 +7,7 @@ import type { MeasuredDimension, QoeDimensionId, QoeInput, QoeMetric } from "@/w
 import { clientName, clientSignalDbm, isWired } from "@/web/lib/clientFields";
 import { bandUpgrade } from "@/web/lib/clientInsights";
 import { WEAK_SIGNAL_DBM } from "@/web/lib/topologySelection";
+import { airtime } from "@/web/lib/qoeAirtime";
 import { BACKHAUL_RATING as RATING, QOE_ANCHORS as A, scoreBy } from "@/web/lib/qoeAnchors";
 
 const DAY = 86_400_000;
@@ -24,11 +25,13 @@ export function measureDimensions(input: QoeInput): Record<QoeDimensionId, Measu
     availability7: availability(network, events, now, 7, eventsMissing),
     availability30: availability(network, events, now, 30, eventsMissing),
     wan: wan(network),
-    cloud: cloud(network, events, eventsMissing),
-    backhaul: backhaul(network, events, now, eventsMissing),
+    cloud7: cloud(network, events, now, 7, eventsMissing),
+    cloud30: cloud(network, events, now, 30, eventsMissing),
+    backhaul7: backhaul(network, events, now, 7, eventsMissing),
+    backhaul30: backhaul(network, events, now, 30, eventsMissing),
     coverage: coverage(network),
     clients: clients(network),
-    airtime: airtime(network),
+    airtime: airtime(network, input.airtime),
   };
 }
 
@@ -136,28 +139,30 @@ function wan(network: McpNetwork): MeasuredDimension {
   return { metrics, missing };
 }
 
-// ── Cloud connection: gateway ↔ Corteca, 30 days (management, not the subscriber's internet) ──
+// ── Cloud connection: gateway ↔ Corteca (management, not the subscriber's internet) ──
 
-function cloud(network: McpNetwork, events: EventItem[] | null, eventsMissing: string): MeasuredDimension {
+function cloud(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string): MeasuredDimension {
   const root = network.aps.find((a) => a.role === "root");
   if (!events) return { metrics: [], missing: [eventsMissing] };
   if (!root) return { metrics: [], missing: [] };
-  const drops = events.filter((it) => it.kind === "outage" && it.cloudOnly && it.device === root.mac).length;
+  const a = days === 7 ? A.cloudDrops7 : A.cloudDrops30;
+  const drops = events.filter((it) => it.kind === "outage" && it.cloudOnly && it.device === root.mac
+    && (it.end ?? it.start) >= now - days * DAY).length;
   return {
     missing: [],
     metrics: [{
-      label: A.cloudDrops.label,
+      label: a.label,
       value: String(drops),
-      score: scoreBy(A.cloudDrops, drops),
-      reason: drops ? `Gateway lost its Corteca connection ${times(drops)} in 30 days` : undefined,
+      score: scoreBy(a, drops),
+      reason: drops ? `Gateway lost its Corteca connection ${times(drops)} in ${days} days` : undefined,
       target: { kind: "wan", id: root.mac },
     }],
   };
 }
 
-// ── Backhaul: Corteca's rating now, bad episodes over 7 days, slow Ethernet ─────
+// ── Backhaul: 7 days = Corteca's rating now, bad episodes, slow Ethernet; 30 days = bad episodes ──
 
-function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, eventsMissing: string): MeasuredDimension {
+function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string): MeasuredDimension {
   const links = network.backhaul.filter((l) => l.medium);
   if (!links.length) return { metrics: [], missing: [], notApplicable: network.aps.length > 1 ? "No backhaul reported" : "Single access point" };
   const metrics: QoeMetric[] = [];
@@ -172,7 +177,7 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
 
   const wireless = links.filter((l) => l.medium !== "ethernet");
   const rated = wireless.filter((l) => l.quality && RATING[l.quality] != null);
-  if (rated.length) {
+  if (days === 7 && rated.length) {
     const worst = rated.reduce((a, b) => (RATING[b.quality as string] < RATING[a.quality as string] ? b : a));
     const weakest = (worst.mloBands?.length ? worst.mloBands : [worst])
       .filter((b) => b.rssiDbm != null)
@@ -190,7 +195,8 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
   if (wireless.length) {
     if (!events) missing.push(eventsMissing);
     else {
-      const recent = events.filter((it) => it.kind === "backhaul" && it.start >= now - 7 * DAY);
+      const recent = events.filter((it) => it.kind === "backhaul" && it.start >= now - days * DAY);
+      const a = days === 7 ? A.backhaulBad7 : A.backhaulBad30;
       const byAp = new Map<string, number>();
       for (const it of recent) if (it.device) byAp.set(it.device, (byAp.get(it.device) ?? 0) + it.times);
       const total = [...byAp.values()].reduce((s, n) => s + n, 0);
@@ -198,17 +204,17 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
       const [worstMac, worstN] = [...byAp.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
       const worstAp = worstMac ? ap(worstMac) : undefined;
       metrics.push({
-        label: A.backhaulBad.label,
+        label: a.label,
         value: perBeacon.toFixed(1),
-        score: scoreBy(A.backhaulBad, perBeacon),
-        reason: total ? `Backhaul went bad ${times(total)} in 7 days${worstAp ? `, ${worstN} on ${apName(worstAp)}` : ""}` : undefined,
+        score: scoreBy(a, perBeacon),
+        reason: total ? `Backhaul went bad ${times(total)} in ${days} days${worstAp ? `, ${worstN} on ${apName(worstAp)}` : ""}` : undefined,
         target: worstMac ? { kind: "ap", id: worstMac } : null,
       });
     }
   }
 
   const wired = links.filter((l) => l.medium === "ethernet" && l.rateMbps != null);
-  if (wired.length) {
+  if (days === 7 && wired.length) {
     const slowest = wired.reduce((a, b) => ((b.rateMbps as number) < (a.rateMbps as number) ? b : a));
     const rate = slowest.rateMbps as number;
     metrics.push({
@@ -262,46 +268,4 @@ function clients(network: McpNetwork): MeasuredDimension {
       target: slow[0] ? { kind: "client", id: slow[0].id } : null,
     }],
   };
-}
-
-// ── Airtime: busiest radio, other networks, noise (gateway Data Elements) ───────
-// Scored from the gateway's EWMA averages where it reports them: the instant values jump between
-// reads (noise −91 ↔ −69 dBm 15 s apart on A8-FB-40-AE-F5-C3), and one spike could cap the total.
-
-function airtime(network: McpNetwork): MeasuredDimension {
-  const radios = network.aps.filter((a) => a.online).flatMap((ap) => (ap.radios ?? []).map((r) => ({ ap, r })));
-  if (!radios.length) return { metrics: [], missing: ["radio airtime (gateway read)"] };
-  const metrics: QoeMetric[] = [];
-  const top = <T,>(xs: T[], v: (x: T) => number | null) =>
-    xs.filter((x) => v(x) != null).sort((a, b) => (v(b) as number) - (v(a) as number))[0];
-  const where = (x: { ap: McpAccessPoint; r: { band: string } }) => `${apName(x.ap)} ${x.r.band}`;
-
-  const busyOf = (x: (typeof radios)[number]) => x.r.utilizationAvg ?? x.r.utilization;
-  const busy = top(radios, busyOf);
-  if (busy) {
-    const v = Math.round(busyOf(busy) as number);
-    metrics.push({
-      label: A.busyRadio.label, value: `${v}% · ${where(busy)}`, score: scoreBy(A.busyRadio, v),
-      reason: v > 40 ? `${where(busy)} radio ${v}% busy` : undefined, target: { kind: "ap", id: busy.ap.mac },
-    });
-  }
-  const otherOf = (x: (typeof radios)[number]) => x.r.receiveOtherAvg ?? x.r.receiveOther;
-  const other = top(radios, otherOf);
-  if (other) {
-    const v = Math.round(otherOf(other) as number);
-    metrics.push({
-      label: A.otherNetworks.label, value: `${v}% · ${where(other)}`, score: scoreBy(A.otherNetworks, v),
-      reason: v > 0 ? `Other networks take ${v}% of ${where(other)} airtime` : undefined, target: { kind: "ap", id: other.ap.mac },
-    });
-  }
-  const noiseOf = (x: (typeof radios)[number]) => x.r.noiseDbmAvg ?? x.r.noiseDbm;
-  const noise = top(radios, noiseOf);
-  if (noise) {
-    const v = Math.round(noiseOf(noise) as number);
-    metrics.push({
-      label: A.noise.label, value: `${v} dBm · ${where(noise)}`, score: scoreBy(A.noise, v),
-      reason: v > -95 ? `Noise ${v} dBm on ${where(noise)}` : undefined, target: { kind: "ap", id: noise.ap.mac },
-    });
-  }
-  return { metrics, missing: [] };
 }

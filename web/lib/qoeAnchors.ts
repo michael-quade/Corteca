@@ -20,6 +20,7 @@ export interface QoeAnchor {
 
 const GATEWAY_NOTE = "the gateway down; outages that are only a remotely requested reboot don't count";
 const BEACON_NOTE = "average over Beacons; a Beacon that went down with the gateway counts once, on the gateway";
+const CLOUD_NOTE = "the gateway lost its connection to Corteca while the home stayed up; the internet may or may not have been down";
 const REBOOT_NOTE = "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator don't count";
 
 export const QOE_ANCHORS = {
@@ -30,12 +31,11 @@ export const QOE_ANCHORS = {
   gatewayOutages30: { dimension: "availability30", label: "Gateway outages, 30 days", points: [[0, 100], [4, 0]], unit: "count", note: GATEWAY_NOTE },
   beaconOutages30: { dimension: "availability30", label: "Beacon outages per Beacon, 30 days", points: [[0, 100], [15, 0]], unit: "count", note: BEACON_NOTE },
   reboots30: { dimension: "availability30", label: "Reboots not requested remotely, 30 days", points: [[0, 100], [5, 0]], unit: "count", note: REBOOT_NOTE },
-  cloudDrops: {
-    dimension: "cloud", label: "Cloud disconnections, 30 days", points: [[0, 100], [20, 0]], unit: "count",
-    note: "the gateway lost its connection to Corteca while the home stayed up; the internet may or may not have been down",
-  },
-  backhaulBad: { dimension: "backhaul", label: "Backhaul went bad, 7 days", points: [[0, 100], [20, 0]], unit: "count", note: "per wireless Beacon" },
-  ethernetRate: { dimension: "backhaul", label: "Slowest Ethernet backhaul", points: [[1000, 100], [100, 75], [10, 0]], unit: "Mbps" },
+  cloudDrops7: { dimension: "cloud7", label: "Cloud disconnections, 7 days", points: [[0, 100], [5, 0]], unit: "count", note: CLOUD_NOTE },
+  cloudDrops30: { dimension: "cloud30", label: "Cloud disconnections, 30 days", points: [[0, 100], [20, 0]], unit: "count", note: CLOUD_NOTE },
+  backhaulBad7: { dimension: "backhaul7", label: "Backhaul went bad, 7 days", points: [[0, 100], [20, 0]], unit: "count", note: "per wireless Beacon" },
+  backhaulBad30: { dimension: "backhaul30", label: "Backhaul went bad, 30 days", points: [[0, 100], [60, 0]], unit: "count", note: "per wireless Beacon" },
+  ethernetRate: { dimension: "backhaul7", label: "Slowest Ethernet backhaul", points: [[1000, 100], [100, 75], [10, 0]], unit: "Mbps" },
   weakClients: {
     dimension: "coverage", label: "WiFi clients below −70 dBm", points: [[0, 100], [1, 0]], unit: "share",
     note: "the score is the share of WiFi clients at −70 dBm or better",
@@ -53,15 +53,15 @@ export const QOE_ANCHORS = {
 } satisfies Record<string, QoeAnchor>;
 
 /** Shown with the airtime metrics in the (i) explanation. */
-export const AIRTIME_SMOOTHING = "All three use the gateway's smoothed (EWMA) values where it reports them, not the instant reading, which jumps between reads (noise by up to 20 dB within seconds).";
+export const AIRTIME_SMOOTHING = "All three are the median of 3 reads of the gateway a few seconds apart, each its smoothed (EWMA) value where it reports one: a single reading jumps (noise by up to 20 dB within seconds).";
 
 /** Corteca's backhaul rating as a score; a dimension's rating metric is the mean over wireless links. */
 export const BACKHAUL_RATING: Record<string, number> = { good: 100, fair: 60, poor: 20 };
 
 /** Measurements that aren't a line through points. */
 export const QOE_RULES: { dimension: QoeDimensionId; label: string; rule: string }[] = [
-  { dimension: "wan", label: "Internet connection now", rule: "Connected = 100, anything else = 0 — and then Internet is only this measurement, so the total is at most 15" },
-  { dimension: "backhaul", label: "Backhaul rating now", rule: "Corteca's rating per wireless link: good 100 · fair 60 · poor 20, averaged over the links" },
+  { dimension: "wan", label: "Internet connection now", rule: "Connected = 100, anything else = 0 (when down, Internet is only this measurement)" },
+  { dimension: "backhaul7", label: "Backhaul rating now", rule: "Corteca's rating per wireless link: good 100 · fair 60 · poor 20, averaged over the links" },
 ];
 
 /** Score of `value` on the line through `points` ([value, score], best first), clamped at both ends. */

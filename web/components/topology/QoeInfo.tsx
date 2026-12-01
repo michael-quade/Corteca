@@ -2,7 +2,7 @@
 
 import { useRef, useState, type SyntheticEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { QOE_CAP_MARGIN, QOE_DIMENSIONS, QOE_MAX_PULL, QOE_TONE, capDimension, type QoeScore } from "@/web/lib/qoeScore";
+import { QOE_DIMENSIONS, QOE_TONE, RECENT_SHARE, formatWeight, type QoeScore } from "@/web/lib/qoeScore";
 import { QOE_ANCHORS, describeAnchor, formatAnchor, scoreBy } from "@/web/lib/qoeAnchors";
 import { QoeRules } from "./QoeRules";
 
@@ -25,34 +25,23 @@ const Formula = ({ children }: { children: React.ReactNode }) => (
   <p className="rounded-md bg-neutral-50 px-2 py-1 font-mono text-[10.5px] text-neutral-800">{children}</p>
 );
 
-/** This home's numbers through steps 3–4: the weighted sum, what was left out, the cap. */
+/** This home's numbers through step 3: the weighted sum and what was left out. */
 function ThisHome({ qoe }: { qoe: QoeScore }) {
   const scored = qoe.dimensions.filter((d) => d.score != null);
-  if (!scored.length || qoe.average == null) return <p>Nothing could be measured yet, so there is no score.</p>;
+  if (!scored.length || qoe.overall == null) return <p>Nothing could be measured yet, so there is no score.</p>;
   const totalWeight = scored.reduce((s, d) => s + d.weight, 0);
   const left = qoe.dimensions.filter((d) => d.score == null);
-  const weakest = capDimension(scored);
-  if (!weakest) return null;
-  const aim = (weakest.score as number) + QOE_CAP_MARGIN;
-  const score = <b className="text-neutral-900">{qoe.overall}</b>;
   return (
     <>
       <Formula>
-        ({scored.map((d) => `${d.weight}×${d.score}`).join(" + ")}) ÷ {totalWeight} = {qoe.average}
+        ({scored.map((d) => `${formatWeight(d.weight)}×${d.score}`).join(" + ")}) ÷ {formatWeight(totalWeight)} ={" "}
+        <b className="text-neutral-900">{qoe.overall}</b>
       </Formula>
       <p className="text-[10.5px] text-neutral-500">{scored.map((d) => `${d.label} ${d.score}`).join(" · ")}</p>
       {left.length > 0 && (
         <p>Left out: {left.map((d) => `${d.label} (${d.notApplicable ?? "not measured"})`).join(", ")}.</p>
       )}
-      {qoe.internetDown ? (
-        <p>The internet is down, so the score is held to {QOE_CAP_MARGIN}: {score}.</p>
-      ) : (
-        <p>
-          Weakest (that can cap) is {weakest.label} at {weakest.score}: {weakest.score} + {QOE_CAP_MARGIN} = {aim}.{" "}
-          {aim >= qoe.average ? <>The average is not above that, so nothing comes off: the score is {score}.</>
-            : <>The average is {qoe.average - aim} above it, of which at most {QOE_MAX_PULL} comes off: {qoe.average} − {qoe.pull} = {score}.</>}
-        </p>
-      )}
+      {qoe.progress.waiting.length > 0 && <p>Still reading: {qoe.progress.waiting.join(", ")}; the score shows once they are in.</p>}
     </>
   );
 }
@@ -70,7 +59,9 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
     if (t && box) setOffset(Math.max(10, t.getBoundingClientRect().left - box.getBoundingClientRect().left + 10));
   };
   const ex = QOE_ANCHORS.gatewayOutages30, multi = QOE_ANCHORS.ethernetRate;
-  const noCap = QOE_DIMENSIONS.filter((d) => d.capsTotal === false).map((d) => d.label).join(", ");
+  const groups = [...new Set(QOE_DIMENSIONS.map((d) => d.group))];
+  const splitGroups = groups.filter((g) => QOE_DIMENSIONS.filter((d) => d.group === g).length > 1);
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
 
   return (
     <Popover.Root onOpenChange={onOpenChange}>
@@ -115,19 +106,16 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
             <p>{QOE_DIMENSIONS.length} dimensions, each 0–100. Measurements that couldn&apos;t be read (still loading, gateway didn&apos;t answer) are left out, never counted as 0.</p>
           </Step>
 
-          <Step n={3} title="The total is the weighted average">
-            <Formula>average = Σ (weight × dimension) ÷ Σ weight</Formula>
-            <p>Over the dimensions that have a score; one that doesn&apos;t apply (single AP: no backhaul) or wasn&apos;t measured drops out and the other weights count for more.</p>
-          </Step>
-
-          <Step n={4} title={`The weakest dimension takes off up to ${QOE_MAX_PULL}`}>
-            <Formula>score = average − min({QOE_MAX_PULL}, max(0, average − (weakest + {QOE_CAP_MARGIN})))</Formula>
+          <Step n={3} title="The score is the weighted average">
+            <Formula>score = Σ (weight × dimension) ÷ Σ weight</Formula>
             <p>
-              If the average is more than {QOE_CAP_MARGIN} above the weakest dimension, the excess comes off, but never more than{" "}
-              {QOE_MAX_PULL} points. So one bad area shows in the score without hiding everything that works. ◂ marks that dimension.{" "}
-              {noCap} never pull the score down: the 30-day view is history (the last 7 days weigh most), and losing
-              Corteca doesn&apos;t mean the home lost the internet. One exception: with
-              the internet down the score is at most {QOE_CAP_MARGIN}.
+              Nothing else: no cap, no penalty. Over the dimensions that have a score; one that doesn&apos;t apply (single AP:
+              no backhaul) or wasn&apos;t measured drops out and the other weights count for more.
+            </p>
+            <p>
+              {splitGroups.join(", ")} have 30 days of history, so each is split in two: the last 7 days get{" "}
+              {pct(RECENT_SHARE)} of its weight, the last 30 days {pct(1 - RECENT_SHARE)}. Readings from right now (APs offline,
+              backhaul rating, Ethernet speed) count in the 7-day part.
             </p>
           </Step>
 
@@ -136,9 +124,16 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
             <ThisHome qoe={qoe} />
           </div>
 
-          <Step n={5} title="Biggest losses">
+          <Step n={4} title="Biggest losses">
             <Formula>points = (100 − measurement) ÷ measurements in its dimension × weight ÷ Σ weight</Formula>
-            <p>What each measurement costs the average (before the weakest-dimension pull); all of them add up to 100 − average, give or take rounding. Click one to select the device or link it names.</p>
+            <p>What each measurement costs the score; all of them add up to 100 − score, give or take rounding. Click one to select the device or link it names.</p>
+          </Step>
+
+          <Step n={5} title="Calculating">
+            <p>
+              The score shows once every input is in: the events, the internet status and three reads of the radios&apos;
+              airtime a few seconds apart (the median of the three is used). Until then the ring spins with a progress bar.
+            </p>
           </Step>
 
           <p className="text-neutral-600">

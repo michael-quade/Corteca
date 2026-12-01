@@ -95,3 +95,29 @@ export function labelRadios(radios: ApRadio[]): ApRadio[] {
     : radios;
   return [...out].sort((a, b) => BAND_ORDER.indexOf(a.band) - BAND_ORDER.indexOf(b.band));
 }
+
+/**
+ * Radios per AP from flat Data Elements values ("Device.WiFi.DataElements.Network.Device.{d}.ID",
+ * "…Device.{d}.Radio.{r}.<param>"): AP MAC (lowercase, as the gateway reports it) → labelled radios.
+ */
+export function radiosFromDataElements(flat: Record<string, string>): Record<string, ApRadio[]> {
+  const DE = "Device.WiFi.DataElements.Network.Device.";
+  const apMacOf = new Map<string, string>();
+  const radioParams = new Map<string, Record<string, string>>();
+  for (const [path, value] of Object.entries(flat)) {
+    if (!path.startsWith(DE)) continue;
+    const m = path.slice(DE.length).match(/^(\d+)\.(?:ID$|Radio\.(\d+)\.(.+)$)/);
+    if (!m) continue;
+    if (!m[2]) { apMacOf.set(m[1], value.toLowerCase()); continue; }
+    const key = `${m[1]}.${m[2]}`;
+    radioParams.set(key, { ...(radioParams.get(key) ?? {}), [m[3]]: value });
+  }
+  const out: Record<string, ApRadio[]> = {};
+  for (const [key, p] of radioParams) {
+    const ap = apMacOf.get(key.split(".")[0]);
+    const radio = ap ? parseRadio(p) : null;
+    if (ap && radio) (out[ap] ??= []).push(radio);
+  }
+  for (const ap of Object.keys(out)) out[ap] = labelRadios(out[ap]);
+  return out;
+}

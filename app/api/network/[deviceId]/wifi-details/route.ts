@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveUspEndpointId, uspPost, parseGetResp } from '@/web/lib/corteca/usp';
 import { associationStandard, type AssociationStandard } from '@/web/lib/wifiAssociation';
-import { labelRadios, parseRadio } from '@/web/lib/wifiRadios';
+import { radiosFromDataElements } from '@/web/lib/wifiRadios';
 import type { WifiDetails } from '@/web/lib/wifiDetails';
 
 // WiFi details for a whole home network from the gateway's EasyMesh Data Elements
@@ -59,25 +59,7 @@ export async function GET(
     return NextResponse.json({ error: `Gateway Data Elements unavailable (HTTP ${result.status})` }, { status: 502 });
   }
 
-  // Group "Device.{d}.Radio.{r}.<rest>" by AP and radio.
-  const apMacOf = new Map<string, string>();
-  const radioParams = new Map<string, Record<string, string>>();
-  for (const [path, value] of Object.entries(flat)) {
-    if (!path.startsWith(DE)) continue;
-    const m = path.slice(DE.length).match(/^(\d+)\.(?:ID$|Radio\.(\d+)\.(.+)$)/);
-    if (!m) continue;
-    if (!m[2]) { apMacOf.set(m[1], value.toLowerCase()); continue; }
-    const key = `${m[1]}.${m[2]}`;
-    radioParams.set(key, { ...(radioParams.get(key) ?? {}), [m[3]]: value });
-  }
-
-  const details: WifiDetails = { radios: {}, backhaul: {}, clients: {} };
-  for (const [key, p] of radioParams) {
-    const ap = apMacOf.get(key.split('.')[0]);
-    const radio = ap ? parseRadio(p) : null;
-    if (ap && radio) (details.radios[ap] ??= []).push(radio);
-  }
-  for (const ap of Object.keys(details.radios)) details.radios[ap] = labelRadios(details.radios[ap]);
+  const details: WifiDetails = { radios: radiosFromDataElements(flat), backhaul: {}, clients: {} };
 
   const backhaulStas = new Set(
     Object.entries(flat).filter(([k]) => k.endsWith('.BackhaulSta.MACAddress')).map(([, v]) => v.toLowerCase()),
