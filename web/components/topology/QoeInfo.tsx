@@ -2,8 +2,8 @@
 
 import { useRef, useState, type SyntheticEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { QOE_CAP_MARGIN, QOE_TONE, type QoeScore } from "@/web/lib/qoeScore";
-import { QOE_ANCHORS, formatAnchor, scoreBy } from "@/web/lib/qoeAnchors";
+import { QOE_CAP_MARGIN, QOE_DIMENSIONS, QOE_TONE, capDimension, type QoeScore } from "@/web/lib/qoeScore";
+import { QOE_ANCHORS, describeAnchor, formatAnchor, scoreBy } from "@/web/lib/qoeAnchors";
 import { QoeRules } from "./QoeRules";
 
 // Keep clicks and keys inside the popover away from the diagram canvas (it reacts to both).
@@ -31,7 +31,8 @@ function ThisHome({ qoe }: { qoe: QoeScore }) {
   if (!scored.length || qoe.average == null) return <p>Nothing could be measured yet, so there is no score.</p>;
   const totalWeight = scored.reduce((s, d) => s + d.weight, 0);
   const left = qoe.dimensions.filter((d) => d.score == null);
-  const weakest = scored.reduce((a, b) => ((b.score as number) < (a.score as number) ? b : a));
+  const weakest = capDimension(scored);
+  if (!weakest) return null;
   const cap = (weakest.score as number) + QOE_CAP_MARGIN;
   return (
     <>
@@ -43,7 +44,7 @@ function ThisHome({ qoe }: { qoe: QoeScore }) {
         <p>Left out: {left.map((d) => `${d.label} (${d.notApplicable ?? "not measured"})`).join(", ")}.</p>
       )}
       <p>
-        Weakest is {weakest.label} at {weakest.score}, so the cap is {weakest.score} + {QOE_CAP_MARGIN} = {cap}.{" "}
+        Weakest (that can cap) is {weakest.label} at {weakest.score}, so the cap is {weakest.score} + {QOE_CAP_MARGIN} = {cap}.{" "}
         {qoe.cappedBy ? <>The average {qoe.average} is above it, so the score is <b className="text-neutral-900">{qoe.overall}</b>.</>
           : <>The average is under the cap, so the score is <b className="text-neutral-900">{qoe.overall}</b>.</>}
       </p>
@@ -63,8 +64,8 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
     const t = trigger.current, box = t?.closest("section");
     if (t && box) setOffset(Math.max(10, t.getBoundingClientRect().left - box.getBoundingClientRect().left + 10));
   };
-  const ex = QOE_ANCHORS.gatewayOutages;
-  const mid = (ex.good + ex.bad) / 2;
+  const ex = QOE_ANCHORS.gatewayOutages, multi = QOE_ANCHORS.ethernetRate;
+  const noCap = QOE_DIMENSIONS.filter((d) => d.capsTotal === false).map((d) => d.label).join(", ");
 
   return (
     <Popover.Root onOpenChange={onOpenChange}>
@@ -87,7 +88,7 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-neutral-900">How the Home QoE score is calculated</p>
-              <p className="text-neutral-500">Preview: weights and good / bad values are a first proposal, not calibrated yet.</p>
+              <p className="text-neutral-500">Preview: weights and points are a first proposal, not calibrated yet.</p>
             </div>
             <Popover.Close aria-label="Close" className="rounded-md p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
               <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
@@ -97,16 +98,16 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
           </div>
 
           <Step n={1} title="Each measurement becomes 0–100">
-            <p>Every measurement has a good value (scores 100) and a bad value (scores 0), with a straight line between; better than good stays 100, worse than bad stays 0.</p>
-            <Formula>score = 100 × (bad − value) ÷ (bad − good)</Formula>
+            <p>Every measurement has a few fixed points (value → score), joined by straight lines; better than the first point keeps its score, worse than the last keeps the last.</p>
+            <Formula>between two points: score = s₁ + (value − v₁) ÷ (v₂ − v₁) × (s₂ − s₁)</Formula>
             <p>
-              E.g. {ex.label.toLowerCase()}: {formatAnchor(ex, ex.good)} → {scoreBy(ex, ex.good)}, {mid} → {scoreBy(ex, mid)},{" "}
-              {formatAnchor(ex, ex.bad)} or more → 0.
+              E.g. {ex.label.toLowerCase()}: {describeAnchor(ex)}, so 2 → {scoreBy(ex, 2)}.{" "}
+              {multi.label}: {describeAnchor(multi)}, so 500 Mbps → {scoreBy(multi, 500)} and {formatAnchor(multi, 50)} → {scoreBy(multi, 50)}.
             </p>
           </Step>
 
           <Step n={2} title="A dimension is the average of its measurements">
-            <p>Six dimensions, each 0–100. Measurements that couldn&apos;t be read (still loading, gateway didn&apos;t answer) are left out, never counted as 0.</p>
+            <p>{QOE_DIMENSIONS.length} dimensions, each 0–100. Measurements that couldn&apos;t be read (still loading, gateway didn&apos;t answer) are left out, never counted as 0.</p>
           </Step>
 
           <Step n={3} title="The total is the weighted average">
@@ -116,7 +117,7 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
 
           <Step n={4} title={`Capped at the weakest dimension + ${QOE_CAP_MARGIN}`}>
             <Formula>score = min(average, weakest + {QOE_CAP_MARGIN})</Formula>
-            <p>So one bad area can&apos;t hide behind good ones. ◂ marks the dimension that capped it.</p>
+            <p>So one bad area can&apos;t hide behind good ones. ◂ marks the dimension that capped it. {noCap} never caps: losing Corteca doesn&apos;t mean the home lost the internet.</p>
           </Step>
 
           <div className="space-y-1 rounded-lg bg-blue-50/60 p-2.5 text-neutral-700">
@@ -135,7 +136,7 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
           </p>
 
           <div className="space-y-1.5 border-t border-neutral-100 pt-2.5">
-            <p className="font-semibold text-neutral-900">Measurements and their good / bad values</p>
+            <p className="font-semibold text-neutral-900">Every measurement and its points</p>
             <QoeRules />
           </div>
         </Popover.Content>

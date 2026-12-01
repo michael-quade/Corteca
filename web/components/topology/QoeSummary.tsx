@@ -55,7 +55,7 @@ export function QoeSummary({ qoe, onSelect }: { qoe: QoeScore; onSelect: (s: Sel
         {qoe.dimensions.map((d) => (
           <li
             key={d.id}
-            className="grid grid-cols-[5.5rem_1fr_1.75rem] items-center gap-2 text-xs"
+            className="grid grid-cols-[6.75rem_1fr_1.75rem] items-center gap-2 text-xs"
             title={d.score == null ? d.notApplicable ?? `Not measured: ${d.missing.join(", ")}` : `Weight ${d.weight}`}
           >
             <span className={cn("truncate", d.id === qoe.cappedBy ? "font-semibold text-neutral-900" : "text-neutral-600")}>

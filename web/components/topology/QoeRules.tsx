@@ -1,18 +1,18 @@
 "use client";
 
 import { QOE_DIMENSIONS } from "@/web/lib/qoeScore";
-import { QOE_ANCHORS, QOE_RULES, formatAnchor, type QoeAnchor } from "@/web/lib/qoeAnchors";
+import { QOE_ANCHORS, QOE_RULES, describeAnchor, type QoeAnchor } from "@/web/lib/qoeAnchors";
 
 const ANCHORS: QoeAnchor[] = Object.values(QOE_ANCHORS);
 
-/** Every measurement of the Home QoE score with its good (100) and bad (0) value, by dimension. */
+/** Every measurement of the Home QoE score with the points that map it to 0–100, by dimension. */
 export function QoeRules() {
   return (
     <div className="space-y-2">
       {QOE_DIMENSIONS.map((d) => (
         <div key={d.id}>
           <p className="font-semibold text-neutral-800">
-            {d.label} <span className="font-normal text-neutral-500">· weight {d.weight}</span>
+            {d.label} <span className="font-normal text-neutral-500">· weight {d.weight}{d.capsTotal === false && " · never caps the total"}</span>
           </p>
           <ul className="mt-0.5 space-y-0.5">
             {QOE_RULES.filter((r) => r.dimension === d.id).map((r) => (
@@ -22,7 +22,7 @@ export function QoeRules() {
             ))}
             {ANCHORS.filter((a) => a.dimension === d.id).map((a) => (
               <li key={a.label} className="text-neutral-600">
-                <span className="text-neutral-800">{a.label}</span>: 100 at {formatAnchor(a, a.good)}, 0 at {formatAnchor(a, a.bad)}
+                <span className="text-neutral-800">{a.label}</span>: {describeAnchor(a)}
                 {a.note && <span className="text-neutral-500"> ({a.note})</span>}
               </li>
             ))}
