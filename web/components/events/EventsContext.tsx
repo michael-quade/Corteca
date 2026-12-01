@@ -7,6 +7,7 @@ import { eventsToday, type EventPeriod } from "@/web/lib/eventStats";
 import { useEventAcks, type EventAcksApi } from "@/web/lib/eventAcks";
 import { useEventNames, useNetworkEvents, type EventDeviceNames, type EventsLoad, type OfflineNameSources } from "@/web/lib/useNetworkEvents";
 import type { McpNetwork } from "@/web/lib/mcpNetwork";
+import type { Member } from "@/web/lib/corteca/types";
 
 export type DrawerMode = "closed" | "open" | "expanded";
 export const DRAWER_MIN = 320;
@@ -23,6 +24,8 @@ export interface EventsUi {
   /** All rows, newest first. */
   items: EventItem[];
   now: number;
+  /** Corteca's client history (who used which AP), for the Home QoE usage weights. */
+  clientHistory: { status: "loading" | "ready" | "error"; members: Member[] | null };
   names: EventDeviceNames;
   drawer: DrawerMode;
   setDrawer: (m: DrawerMode) => void;
@@ -107,16 +110,19 @@ export function useEventsController(networkId: string, homeWifiId: string | null
   }, [setDrawer]);
 
   const today = useMemo(() => eventsToday(items, now), [items, now]);
+  const historyMembers = offline?.history ?? null;
+  const historyStatus = offline?.historyStatus ?? (historyMembers ? "ready" : "loading");
+  const clientHistory = useMemo(() => ({ status: historyStatus, members: historyMembers }), [historyStatus, historyMembers]);
 
   return useMemo(() => ({
     networkId,
     load: state.status,
     error: state.status === "error" ? state.error : null,
     truncated: state.status === "ready" && state.truncated,
-    retry, items, now, names,
+    retry, items, now, names, clientHistory,
     drawer, setDrawer, width, setWidth,
     period, setPeriod, categories, toggleCategory, device, setDevice, routine, setRoutine,
     acks, focusAp, setFocusAp, showDevice, today,
-  }), [networkId, state, retry, items, now, names, drawer, setDrawer, width, setWidth, period, categories,
+  }), [networkId, state, retry, items, now, names, clientHistory, drawer, setDrawer, width, setWidth, period, categories,
     toggleCategory, device, routine, acks, focusAp, showDevice, today]);
 }

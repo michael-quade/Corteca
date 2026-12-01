@@ -125,6 +125,21 @@ export function QoeSummary({ qoe, onSelect }: { qoe: QoeScore; onSelect: (s: Sel
         </div>
       )}
 
+      {!calculating && qoe.notes.length > 0 && (
+        <div className="space-y-1">
+          {qoe.notes.map((n) => (
+            <button
+              key={n.target.id}
+              type="button"
+              onClick={() => onSelect(n.target)}
+              className="w-full rounded-md bg-yellow-50 px-2 py-1 text-left text-[11px] text-yellow-900 ring-1 ring-yellow-200 hover:bg-yellow-100"
+            >
+              {n.text}
+            </button>
+          ))}
+        </div>
+      )}
+
       {!calculating && qoe.missing.length > 0 && (
         <p className="text-[11px] text-neutral-500">Not measured: {qoe.missing.join(", ")}.</p>
       )}

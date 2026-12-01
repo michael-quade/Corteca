@@ -9,7 +9,9 @@ import type { McpNetwork } from "@/web/lib/mcpNetwork";
 import type { EventItem } from "@/web/lib/eventItems";
 import type { Selection } from "@/web/lib/topologySelection";
 import type { ApRadio } from "@/web/lib/wifiRadios";
+import type { Member } from "@/web/lib/corteca/types";
 import { measureDimensions } from "@/web/lib/qoeMetrics";
+import { apUsage, unusedApNotes, type QoeNote } from "@/web/lib/qoeUsage";
 
 export type QoeDimensionId =
   | "availability7" | "availability30" | "wan" | "cloud7" | "cloud30"
@@ -91,6 +93,10 @@ export interface QoeScore {
   reasons: QoeReason[];
   missing: string[];
   progress: QoeProgress;
+  /** Unused Beacons that still misbehave (small after usage weighting, so shown on their own). */
+  notes: QoeNote[];
+  /** Where the usage weights came from. */
+  usageSource: "history" | "now";
 }
 
 /** Radio airtime for the score: the median of AIRTIME_READS quick reads of the gateway. */
@@ -109,11 +115,16 @@ export interface QoeInput {
   events: EventItem[] | null;
   eventsState: "loading" | "ready" | "error";
   airtime: QoeAirtime;
+  /** Corteca's client history, for usage weights (which clients used which AP in 7 days). */
+  clientHistory: { status: "loading" | "ready" | "error"; members: Member[] | null };
   now: number;
 }
 
 export function computeQoe(input: QoeInput): QoeScore {
-  const measured = measureDimensions(input);
+  const history = input.clientHistory.status === "ready" ? input.clientHistory.members : null;
+  const usage = apUsage(input.network, history, input.now);
+  const measured = measureDimensions(input, usage);
+  const notes = unusedApNotes(input.network, input.events, usage, input.now);
   const dimensions: QoeDimension[] = QOE_DIMENSIONS.map((d) => {
     const m = measured[d.id];
     const score = m.metrics.length ? Math.round(m.metrics.reduce((s, x) => s + x.score, 0) / m.metrics.length) : null;
@@ -124,7 +135,7 @@ export function computeQoe(input: QoeInput): QoeScore {
   const scored = dimensions.filter((d) => d.score != null);
   const totalWeight = scored.reduce((s, d) => s + d.weight, 0);
   if (!scored.length || !totalWeight) {
-    return { overall: null, weakest: null, dimensions, reasons: [], missing: collectMissing(dimensions), progress };
+    return { overall: null, weakest: null, dimensions, reasons: [], missing: collectMissing(dimensions), progress, notes, usageSource: usage.source };
   }
 
   const overall = scored.reduce((s, d) => s + d.weight * (d.score as number), 0) / totalWeight;
@@ -147,17 +158,20 @@ export function computeQoe(input: QoeInput): QoeScore {
     reasons: reasons.filter((r) => r.points > 0),
     missing: collectMissing(dimensions),
     progress,
+    notes,
+    usageSource: usage.source,
   };
 }
 
-function qoeProgress({ network, eventsState, airtime }: QoeInput): QoeProgress {
+function qoeProgress({ network, eventsState, airtime, clientHistory }: QoeInput): QoeProgress {
   const waiting: string[] = [];
   let done = 0;
   if (eventsState === "loading") waiting.push("events"); else done++;
+  if (clientHistory.status === "loading") waiting.push("client history"); else done++;
   if (network.wan === undefined) waiting.push("internet status"); else done++;
   if (airtime.state === "loading") waiting.push(`airtime (read ${Math.min(airtime.reads + 1, airtime.total)} of ${airtime.total})`);
   done += airtime.state === "loading" ? airtime.reads : airtime.total;
-  return { done, total: 2 + airtime.total, waiting };
+  return { done, total: 3 + airtime.total, waiting };
 }
 
 function collectMissing(dimensions: QoeDimension[]): string[] {

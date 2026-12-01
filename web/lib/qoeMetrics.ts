@@ -8,6 +8,7 @@ import { clientName, clientSignalDbm, isWired } from "@/web/lib/clientFields";
 import { bandUpgrade } from "@/web/lib/clientInsights";
 import { WEAK_SIGNAL_DBM } from "@/web/lib/topologySelection";
 import { airtime } from "@/web/lib/qoeAirtime";
+import { servedBy, usageWeights, weightedSum, type ApUsage } from "@/web/lib/qoeUsage";
 import { BACKHAUL_RATING as RATING, QOE_ANCHORS as A, scoreBy } from "@/web/lib/qoeAnchors";
 
 const DAY = 86_400_000;
@@ -16,22 +17,25 @@ const MINUTE = 60_000;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const times = (n: number) => `${n}×`;
 const apName = (ap: McpAccessPoint) => ap.nickname || (ap.role === "root" ? "Gateway" : ap.model || ap.mac);
+const norm = (mac: string) => mac.toUpperCase().replace(/:/g, "-");
+/** " (no clients in 7 days)" when nobody used the AP, so a loss on it reads as such. */
+const servedNote = (usage: ApUsage, mac: string) => (servedBy(usage, mac) ? "" : " (no clients in 7 days)");
 
-export function measureDimensions(input: QoeInput): Record<QoeDimensionId, MeasuredDimension> {
+export function measureDimensions(input: QoeInput, usage: ApUsage): Record<QoeDimensionId, MeasuredDimension> {
   const { network, now } = input;
   const events = input.events?.filter((it) => (it.end ?? it.start) >= now - 30 * DAY) ?? null;
   const eventsMissing = input.eventsState === "loading" ? "events (loading)" : "events (not available)";
   return {
-    availability7: availability(network, events, now, 7, eventsMissing),
-    availability30: availability(network, events, now, 30, eventsMissing),
+    availability7: availability(network, events, now, 7, eventsMissing, usage),
+    availability30: availability(network, events, now, 30, eventsMissing, usage),
     wan: wan(network),
     cloud7: cloud(network, events, now, 7, eventsMissing),
     cloud30: cloud(network, events, now, 30, eventsMissing),
-    backhaul7: backhaul(network, events, now, 7, eventsMissing),
-    backhaul30: backhaul(network, events, now, 30, eventsMissing),
+    backhaul7: backhaul(network, events, now, 7, eventsMissing, usage),
+    backhaul30: backhaul(network, events, now, 30, eventsMissing, usage),
     coverage: coverage(network),
     clients: clients(network),
-    airtime: airtime(network, input.airtime),
+    airtime: airtime(network, input.airtime, usage),
   };
 }
 
@@ -55,18 +59,20 @@ const AV = {
 } as const;
 
 /** Availability over the last `days`: outages and reboots in that window (7 days also: APs offline now). */
-function availability(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string): MeasuredDimension {
+function availability(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string, usage: ApUsage): MeasuredDimension {
   const metrics: QoeMetric[] = [];
   const root = network.aps.find((a) => a.role === "root");
   const a = AV[days];
   const inWindow = `in ${days} days`;
 
+  // Offline APs by usage weight: a gateway down takes everyone, an unused Beacon little.
   const offline = network.aps.filter((x) => !x.online);
   if (days === 7 && network.aps.length) {
+    const share = weightedSum(offline.map((x) => ({ mac: x.mac, value: 1 })), usageWeights(network.aps.map((x) => x.mac), usage));
     metrics.push({
       label: A.apsOffline.label,
-      value: `${offline.length} of ${network.aps.length}`,
-      score: scoreBy(A.apsOffline, offline.length / network.aps.length),
+      value: `${offline.length} of ${network.aps.length}${offline.length ? ` (${Math.round(share * 100)}% by use)` : ""}`,
+      score: scoreBy(A.apsOffline, share),
       reason: offline.length ? `${offline.map(apName).join(", ")} offline now` : undefined,
       target: offline[0] ? { kind: "ap", id: offline[0].mac } : null,
     });
@@ -90,24 +96,31 @@ function availability(network: McpNetwork, events: EventItem[] | null, now: numb
     Math.abs(g.start - it.start) <= 3 * MINUTE || (it.start >= g.start && (g.end == null || it.start <= g.end)));
   const beacons = network.aps.filter((x) => x.role !== "root");
   if (beacons.length) {
+    // Mean per Beacon, weighted by the clients each one serves (USAGE_FLOOR keeps unused ones in).
+    const w = usageWeights(beacons.map((x) => x.mac), usage);
     const per = beacons.map((ap) => ({ ap, n: outages.filter((it) => it.device === ap.mac && !withGateway(it)).length }));
-    const mean = per.reduce((s, x) => s + x.n, 0) / beacons.length;
-    const worst = per.reduce((x, y) => (y.n > x.n ? y : x));
+    const mean = weightedSum(per.map((x) => ({ mac: x.ap.mac, value: x.n })), w);
+    const worst = per.reduce((x, y) => (y.n * (w.get(norm(y.ap.mac)) ?? 0) > x.n * (w.get(norm(x.ap.mac)) ?? 0) ? y : x));
     metrics.push({
       label: a.beacon.label,
-      value: `${mean.toFixed(1)} (${per.reduce((s, x) => s + x.n, 0)} in all)`,
+      value: `${mean.toFixed(1)} weighted (${per.reduce((s, x) => s + x.n, 0)} in all)`,
       score: scoreBy(a.beacon, mean),
-      reason: worst.n ? `${apName(worst.ap)} offline ${times(worst.n)} ${inWindow}` : undefined,
+      reason: worst.n ? `${apName(worst.ap)} offline ${times(worst.n)} ${inWindow}${servedNote(usage, worst.ap.mac)}` : undefined,
       target: { kind: "ap", id: worst.ap.mac },
     });
   }
 
+  // Gateway reboots count once each; a Beacon's by its usage weight among the Beacons (× their
+  // number, so equal use counts each reboot once).
   const reboots = outages.flatMap((it) => it.events)
     .filter((e) => e.operation === "DEV_REBOOT" && !isRequestedReboot(e));
+  const bw = usageWeights(beacons.map((x) => x.mac), usage);
+  const counted = reboots.reduce((s, e) => s + (root && e.device && norm(e.device) === norm(root.mac)
+    ? 1 : (bw.get(norm(e.device ?? "")) ?? 1 / Math.max(1, beacons.length)) * beacons.length), 0);
   metrics.push({
     label: a.reboots.label,
-    value: String(reboots.length),
-    score: scoreBy(a.reboots, reboots.length),
+    value: reboots.length ? `${reboots.length} (${counted.toFixed(1)} weighted)` : "0",
+    score: scoreBy(a.reboots, counted),
     reason: reboots.length
       ? `${reboots.length} reboot${reboots.length === 1 ? "" : "s"} not requested remotely ${inWindow} (power cycles, button, crashes)`
       : undefined,
@@ -162,7 +175,7 @@ function cloud(network: McpNetwork, events: EventItem[] | null, now: number, day
 
 // ── Backhaul: 7 days = Corteca's rating now, bad episodes, slow Ethernet; 30 days = bad episodes ──
 
-function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string): MeasuredDimension {
+function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string, usage: ApUsage): MeasuredDimension {
   const links = network.backhaul.filter((l) => l.medium);
   if (!links.length) return { metrics: [], missing: [], notApplicable: network.aps.length > 1 ? "No backhaul reported" : "Single access point" };
   const metrics: QoeMetric[] = [];
@@ -176,6 +189,8 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
   };
 
   const wireless = links.filter((l) => l.medium !== "ethernet");
+  // Each link counts by the clients behind it (its child AP and anything beyond).
+  const linkWeights = (ls: typeof links) => usageWeights(ls.map((l) => l.childMac), usage);
   const rated = wireless.filter((l) => l.quality && RATING[l.quality] != null);
   if (days === 7 && rated.length) {
     const worst = rated.reduce((a, b) => (RATING[b.quality as string] < RATING[a.quality as string] ? b : a));
@@ -186,8 +201,8 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
     metrics.push({
       label: "Backhaul rating now",
       value: rated.map((l) => l.quality).join(" · "),
-      score: Math.round(rated.reduce((s, l) => s + RATING[l.quality as string], 0) / rated.length),
-      reason: worst.quality !== "good" ? `${linkName(worst.childMac)} ${worst.quality} now${signal}` : undefined,
+      score: Math.round(weightedSum(rated.map((l) => ({ mac: l.childMac, value: RATING[l.quality as string] })), linkWeights(rated))),
+      reason: worst.quality !== "good" ? `${linkName(worst.childMac)} ${worst.quality} now${signal}${servedNote(usage, worst.childMac)}` : undefined,
       target: { kind: "link", id: worst.childMac },
     });
   }
@@ -200,14 +215,17 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
       const byAp = new Map<string, number>();
       for (const it of recent) if (it.device) byAp.set(it.device, (byAp.get(it.device) ?? 0) + it.times);
       const total = [...byAp.values()].reduce((s, n) => s + n, 0);
-      const perBeacon = total / wireless.length;
+      const w = linkWeights(wireless);
+      const perBeacon = weightedSum(wireless.map((l) => ({ mac: l.childMac, value: byAp.get(l.childMac) ?? 0 })), w);
       const [worstMac, worstN] = [...byAp.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
       const worstAp = worstMac ? ap(worstMac) : undefined;
       metrics.push({
         label: a.label,
-        value: perBeacon.toFixed(1),
+        value: `${perBeacon.toFixed(1)} weighted (${total} in all)`,
         score: scoreBy(a, perBeacon),
-        reason: total ? `Backhaul went bad ${times(total)} in ${days} days${worstAp ? `, ${worstN} on ${apName(worstAp)}` : ""}` : undefined,
+        reason: total
+          ? `Backhaul went bad ${times(total)} in ${days} days${worstAp ? `, ${worstN} on ${apName(worstAp)}${servedNote(usage, worstAp.mac)}` : ""}`
+          : undefined,
         target: worstMac ? { kind: "ap", id: worstMac } : null,
       });
     }
@@ -217,10 +235,11 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
   if (days === 7 && wired.length) {
     const slowest = wired.reduce((a, b) => ((b.rateMbps as number) < (a.rateMbps as number) ? b : a));
     const rate = slowest.rateMbps as number;
+    const score = weightedSum(wired.map((l) => ({ mac: l.childMac, value: scoreBy(A.ethernetRate, l.rateMbps as number) })), linkWeights(wired));
     metrics.push({
       label: A.ethernetRate.label,
-      value: `${rate} Mbps`,
-      score: scoreBy(A.ethernetRate, rate),
+      value: `${rate} Mbps${wired.length > 1 ? " (slowest; links weighted by use)" : ""}`,
+      score: Math.round(score),
       reason: rate < 1000 ? `${linkName(slowest.childMac)} at ${rate} Mbps (below 1 Gbps)` : undefined,
       target: { kind: "link", id: slowest.childMac },
     });

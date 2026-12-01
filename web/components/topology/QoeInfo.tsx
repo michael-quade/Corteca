@@ -5,6 +5,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { QOE_DIMENSIONS, QOE_TONE, RECENT_SHARE, formatWeight, type QoeScore } from "@/web/lib/qoeScore";
 import { QOE_ANCHORS, describeAnchor, formatAnchor, scoreBy } from "@/web/lib/qoeAnchors";
 import { QoeRules } from "./QoeRules";
+import { USAGE_DAYS, USAGE_FLOOR } from "@/web/lib/qoeUsage";
 
 // Keep clicks and keys inside the popover away from the diagram canvas (it reacts to both).
 const stop = (e: SyntheticEvent) => e.stopPropagation();
@@ -104,6 +105,15 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
 
           <Step n={2} title="A dimension is the average of its measurements">
             <p>{QOE_DIMENSIONS.length} dimensions, each 0–100. Measurements that couldn&apos;t be read (still loading, gateway didn&apos;t answer) are left out, never counted as 0.</p>
+            <p>
+              Measurements taken per access point (outages, reboots, backhaul, airtime) are averaged over the APs{" "}
+              <b className="font-semibold text-neutral-800">weighted by use</b>: each AP gets {pct(USAGE_FLOOR)} of an equal share plus{" "}
+              {pct(1 - USAGE_FLOOR)} by its share of clients served (online now, or seen on it in the last {USAGE_DAYS} days; for
+              outages and backhaul, clients of Beacons behind it count too). So a failing Beacon nobody uses costs little, but
+              still something: it may be unused because it is bad.{" "}
+              {qoe.usageSource === "now" && "This home's client history couldn't be read, so only clients online now count."}
+            </p>
+            <Formula>AP weight = {USAGE_FLOOR} ÷ APs + {1 - USAGE_FLOOR} × its clients ÷ all clients</Formula>
           </Step>
 
           <Step n={3} title="The score is the weighted average">
@@ -131,7 +141,7 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
 
           <Step n={5} title="Calculating">
             <p>
-              The score shows once every input is in: the events, the internet status and three reads of the radios&apos;
+              The score shows once every input is in: the events, the client history, the internet status and three reads of the radios&apos;
               airtime a few seconds apart (the median of the three is used). Until then the ring spins with a progress bar.
             </p>
           </Step>

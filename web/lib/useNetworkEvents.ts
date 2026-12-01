@@ -64,6 +64,8 @@ export interface OfflineNameSources {
   deviceNames: DeviceNames | null;
   /** Corteca's client history (REST members), incl. disconnected clients. */
   history: Member[] | null;
+  /** Whether that read is still running or failed (history is null either way). */
+  historyStatus?: "loading" | "ready" | "error";
 }
 
 const bare = (mac: string) => mac.toUpperCase().replace(/[:\-]/g, "");

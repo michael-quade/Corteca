@@ -19,12 +19,12 @@ export interface QoeAnchor {
 }
 
 const GATEWAY_NOTE = "the gateway down; outages that are only a remotely requested reboot don't count";
-const BEACON_NOTE = "average over Beacons; a Beacon that went down with the gateway counts once, on the gateway";
+const BEACON_NOTE = "average over Beacons weighted by the clients each serves; a Beacon that went down with the gateway counts once, on the gateway";
 const CLOUD_NOTE = "the gateway lost its connection to Corteca while the home stayed up; the internet may or may not have been down";
-const REBOOT_NOTE = "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator don't count";
+const REBOOT_NOTE = "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator don't count; a Beacon's reboots weighted by its use";
 
 export const QOE_ANCHORS = {
-  apsOffline: { dimension: "availability7", label: "Access points offline now", points: [[0, 100], [0.5, 0]], unit: "share", note: "share of all APs" },
+  apsOffline: { dimension: "availability7", label: "Access points offline now", points: [[0, 100], [0.5, 0]], unit: "share", note: "share of APs, weighted by the clients each serves" },
   gatewayOutages7: { dimension: "availability7", label: "Gateway outages, 7 days", points: [[0, 100], [2, 0]], unit: "count", note: GATEWAY_NOTE },
   beaconOutages7: { dimension: "availability7", label: "Beacon outages per Beacon, 7 days", points: [[0, 100], [5, 0]], unit: "count", note: BEACON_NOTE },
   reboots7: { dimension: "availability7", label: "Reboots not requested remotely, 7 days", points: [[0, 100], [2, 0]], unit: "count", note: REBOOT_NOTE },
@@ -33,8 +33,8 @@ export const QOE_ANCHORS = {
   reboots30: { dimension: "availability30", label: "Reboots not requested remotely, 30 days", points: [[0, 100], [5, 0]], unit: "count", note: REBOOT_NOTE },
   cloudDrops7: { dimension: "cloud7", label: "Cloud disconnections, 7 days", points: [[0, 100], [5, 0]], unit: "count", note: CLOUD_NOTE },
   cloudDrops30: { dimension: "cloud30", label: "Cloud disconnections, 30 days", points: [[0, 100], [20, 0]], unit: "count", note: CLOUD_NOTE },
-  backhaulBad7: { dimension: "backhaul7", label: "Backhaul went bad, 7 days", points: [[0, 100], [20, 0]], unit: "count", note: "per wireless Beacon" },
-  backhaulBad30: { dimension: "backhaul30", label: "Backhaul went bad, 30 days", points: [[0, 100], [60, 0]], unit: "count", note: "per wireless Beacon" },
+  backhaulBad7: { dimension: "backhaul7", label: "Backhaul went bad, 7 days", points: [[0, 100], [20, 0]], unit: "count", note: "per wireless Beacon, weighted by the clients behind it" },
+  backhaulBad30: { dimension: "backhaul30", label: "Backhaul went bad, 30 days", points: [[0, 100], [60, 0]], unit: "count", note: "per wireless Beacon, weighted by the clients behind it" },
   ethernetRate: { dimension: "backhaul7", label: "Slowest Ethernet backhaul", points: [[1000, 100], [100, 75], [10, 0]], unit: "Mbps" },
   weakClients: {
     dimension: "coverage", label: "WiFi clients below −70 dBm", points: [[0, 100], [1, 0]], unit: "share",
@@ -44,12 +44,12 @@ export const QOE_ANCHORS = {
     dimension: "clients", label: "Clients on a slower band than they support", points: [[0, 100], [1, 0]], unit: "share",
     note: "client and its AP both support a faster band on that SSID",
   },
-  busyRadio: { dimension: "airtime", label: "Busiest radio", points: [[40, 100], [80, 0]], unit: "percent", note: "airtime in use, online APs" },
+  busyRadio: { dimension: "airtime", label: "Busiest radio", points: [[40, 100], [80, 0]], unit: "percent", note: "airtime in use: each AP's busiest radio, APs weighted by their clients" },
   otherNetworks: {
     dimension: "airtime", label: "Airtime taken by other networks", points: [[0, 100], [100, 0]], unit: "percent",
-    note: "the radio where it is highest; score = 100 − that share",
+    note: "each AP's highest radio, APs weighted by their clients; score = 100 − that share",
   },
-  noise: { dimension: "airtime", label: "Highest noise floor", points: [[-95, 100], [-80, 0]], unit: "dBm" },
+  noise: { dimension: "airtime", label: "Highest noise floor", points: [[-95, 100], [-80, 0]], unit: "dBm", note: "each AP's noisiest radio, APs weighted by their clients" },
 } satisfies Record<string, QoeAnchor>;
 
 /** Shown with the airtime metrics in the (i) explanation. */

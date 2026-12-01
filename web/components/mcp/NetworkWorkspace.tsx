@@ -84,7 +84,10 @@ export function NetworkWorkspace({ networkId, subscriber, initialView, active, o
   // Corteca's activity log (events drawer, AP / client panels, diagram badges), read in the background.
   // Clients in it that aren't online now are named from the gateway's device map and the history.
   const historyMembers = history.status === "ready" ? history.members : null;
-  const offlineNames = useMemo(() => ({ deviceNames: names, history: historyMembers }), [names, historyMembers]);
+  const offlineNames = useMemo(
+    () => ({ deviceNames: names, history: historyMembers, historyStatus: history.status }),
+    [names, historyMembers, history.status],
+  );
   const events = useEventsController(networkId, response?.homeWifiId ?? null, network, offlineNames);
   // TDS Network Events RCR: the same log with P1–P4 severity, its own popout.
   const tdsEvents = useTdsEventsController(events);

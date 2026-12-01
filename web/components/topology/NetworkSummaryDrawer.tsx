@@ -41,6 +41,7 @@ export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFi
   const load = ev?.load;
   const items = ev?.items;
   const now = ev?.now;
+  const clientHistory = ev?.clientHistory;
   const gatewayMac = network.aps.find((a) => a.role === "root")?.mac ?? null;
   const airtime = useAirtimeSamples(gatewayMac, network.capturedAt ?? "no-time");
   const qoe = useMemo(() => computeQoe({
@@ -48,8 +49,9 @@ export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFi
     events: load === "ready" ? items ?? [] : null,
     eventsState: load === "ready" ? "ready" : load === "error" ? "error" : "loading",
     airtime,
+    clientHistory: clientHistory ?? { status: "error", members: null },
     now: now ?? Date.now(),
-  }), [network, load, items, now, airtime]);
+  }), [network, load, items, now, airtime, clientHistory]);
   const { open, overPanel, toggle } = state;
   const width = panelWidth ?? SUMMARY_W;
   const maxHeight = open
