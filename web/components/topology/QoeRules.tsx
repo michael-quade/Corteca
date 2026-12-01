@@ -1,7 +1,7 @@
 "use client";
 
 import { QOE_DIMENSIONS } from "@/web/lib/qoeScore";
-import { QOE_ANCHORS, QOE_RULES, describeAnchor, type QoeAnchor } from "@/web/lib/qoeAnchors";
+import { AIRTIME_SMOOTHING, QOE_ANCHORS, QOE_RULES, describeAnchor, type QoeAnchor } from "@/web/lib/qoeAnchors";
 
 const ANCHORS: QoeAnchor[] = Object.values(QOE_ANCHORS);
 
@@ -12,7 +12,7 @@ export function QoeRules() {
       {QOE_DIMENSIONS.map((d) => (
         <div key={d.id}>
           <p className="font-semibold text-neutral-800">
-            {d.label} <span className="font-normal text-neutral-500">· weight {d.weight}{d.capsTotal === false && " · never caps the total"}</span>
+            {d.label} <span className="font-normal text-neutral-500">· weight {d.weight}{d.capsTotal === false && " · never pulls the total down"}</span>
           </p>
           <ul className="mt-0.5 space-y-0.5">
             {QOE_RULES.filter((r) => r.dimension === d.id).map((r) => (
@@ -28,6 +28,7 @@ export function QoeRules() {
             ))}
             {d.id === "wan" && <li className="text-neutral-500">Speed test: not measured yet</li>}
             {d.id === "clients" && <li className="text-neutral-500">Client disconnects: not measured yet</li>}
+            {d.id === "airtime" && <li className="text-neutral-500">{AIRTIME_SMOOTHING}</li>}
           </ul>
         </div>
       ))}

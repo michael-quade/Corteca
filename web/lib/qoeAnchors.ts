@@ -18,20 +18,18 @@ export interface QoeAnchor {
   note?: string;
 }
 
-/** Beacon outages in the last 7 days count this many times as much as older ones in the 30 days. */
-export const RECENT_OUTAGE_WEIGHT = 3;
+const GATEWAY_NOTE = "the gateway down; outages that are only a remotely requested reboot don't count";
+const BEACON_NOTE = "average over Beacons; a Beacon that went down with the gateway counts once, on the gateway";
+const REBOOT_NOTE = "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator don't count";
 
 export const QOE_ANCHORS = {
-  apsOffline: { dimension: "availability", label: "Access points offline now", points: [[0, 100], [0.5, 0]], unit: "share", note: "share of all APs" },
-  gatewayOutages: { dimension: "availability", label: "Gateway outages, 30 days", points: [[0, 100], [4, 0]], unit: "count" },
-  beaconOutages: {
-    dimension: "availability", label: "Beacon outages per Beacon (recent weighted)", points: [[0, 100], [15, 0]], unit: "count",
-    note: `outages in the last 7 days count ${RECENT_OUTAGE_WEIGHT}×, days 8–30 once; average over Beacons; a Beacon that went down with the gateway counts once, on the gateway`,
-  },
-  reboots: {
-    dimension: "availability", label: "Reboots not requested remotely, 30 days", points: [[0, 100], [5, 0]], unit: "count",
-    note: "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator don't count, nor do the outages they cause",
-  },
+  apsOffline: { dimension: "availability7", label: "Access points offline now", points: [[0, 100], [0.5, 0]], unit: "share", note: "share of all APs" },
+  gatewayOutages7: { dimension: "availability7", label: "Gateway outages, 7 days", points: [[0, 100], [2, 0]], unit: "count", note: GATEWAY_NOTE },
+  beaconOutages7: { dimension: "availability7", label: "Beacon outages per Beacon, 7 days", points: [[0, 100], [5, 0]], unit: "count", note: BEACON_NOTE },
+  reboots7: { dimension: "availability7", label: "Reboots not requested remotely, 7 days", points: [[0, 100], [2, 0]], unit: "count", note: REBOOT_NOTE },
+  gatewayOutages30: { dimension: "availability30", label: "Gateway outages, 30 days", points: [[0, 100], [4, 0]], unit: "count", note: GATEWAY_NOTE },
+  beaconOutages30: { dimension: "availability30", label: "Beacon outages per Beacon, 30 days", points: [[0, 100], [15, 0]], unit: "count", note: BEACON_NOTE },
+  reboots30: { dimension: "availability30", label: "Reboots not requested remotely, 30 days", points: [[0, 100], [5, 0]], unit: "count", note: REBOOT_NOTE },
   cloudDrops: {
     dimension: "cloud", label: "Cloud disconnections, 30 days", points: [[0, 100], [20, 0]], unit: "count",
     note: "the gateway lost its connection to Corteca while the home stayed up; the internet may or may not have been down",
@@ -46,13 +44,16 @@ export const QOE_ANCHORS = {
     dimension: "clients", label: "Clients on a slower band than they support", points: [[0, 100], [1, 0]], unit: "share",
     note: "client and its AP both support a faster band on that SSID",
   },
-  busyRadio: { dimension: "airtime", label: "Busiest radio", points: [[40, 100], [80, 0]], unit: "percent", note: "airtime in use, online APs; average where the gateway gives one" },
+  busyRadio: { dimension: "airtime", label: "Busiest radio", points: [[40, 100], [80, 0]], unit: "percent", note: "airtime in use, online APs" },
   otherNetworks: {
     dimension: "airtime", label: "Airtime taken by other networks", points: [[0, 100], [100, 0]], unit: "percent",
     note: "the radio where it is highest; score = 100 − that share",
   },
   noise: { dimension: "airtime", label: "Highest noise floor", points: [[-95, 100], [-80, 0]], unit: "dBm" },
 } satisfies Record<string, QoeAnchor>;
+
+/** Shown with the airtime metrics in the (i) explanation. */
+export const AIRTIME_SMOOTHING = "All three use the gateway's smoothed (EWMA) values where it reports them, not the instant reading, which jumps between reads (noise by up to 20 dB within seconds).";
 
 /** Corteca's backhaul rating as a score; a dimension's rating metric is the mean over wireless links. */
 export const BACKHAUL_RATING: Record<string, number> = { good: 100, fair: 60, poor: 20 };

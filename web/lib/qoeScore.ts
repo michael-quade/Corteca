@@ -1,7 +1,8 @@
-// Home QoE score (preview): one 0–100 number per home from six dimensions, each the mean of
-// metrics mapped linearly between a "good" (100) and a "bad" (0) anchor. The total is the
-// weighted mean of the measured dimensions, capped at the weakest dimension + QOE_CAP_MARGIN
-// (dimensions with `capsTotal: false` — Cloud connection — never cap it).
+// Home QoE score (preview): one 0–100 number per home from eight dimensions, each the mean of
+// metrics scored through fixed points (qoeAnchors.ts). The total is the weighted mean of the
+// measured dimensions, pulled down towards the weakest dimension + QOE_CAP_MARGIN by at most
+// QOE_MAX_PULL points (dimensions with `capsTotal: false` — Availability (30 days), Cloud connection — never pull it).
+// No internet is the exception: the total is then at most QOE_CAP_MARGIN.
 // Proposal: https://claude.ai/artifact/U7khdwC92HmAeeKpcsRFUb — weights and anchors are starting
 // points, not calibrated yet. Pure: the metrics themselves are in qoeMetrics.ts.
 
@@ -10,10 +11,14 @@ import type { EventItem } from "@/web/lib/eventItems";
 import type { Selection } from "@/web/lib/topologySelection";
 import { measureDimensions } from "@/web/lib/qoeMetrics";
 
-export type QoeDimensionId = "availability" | "wan" | "cloud" | "backhaul" | "coverage" | "clients" | "airtime";
+export type QoeDimensionId = "availability7" | "availability30" | "wan" | "cloud" | "backhaul" | "coverage" | "clients" | "airtime";
 
 export const QOE_DIMENSIONS: { id: QoeDimensionId; label: string; weight: number; capsTotal?: false }[] = [
-  { id: "availability", label: "Availability", weight: 25 },
+  // Availability 25 in all, recent days weighing most. The 30-day view is history: it counts in
+  // the average but never pulls the total down (a Beacon that was flaky three weeks ago and has
+  // been fine since shouldn't hold the score down).
+  { id: "availability7", label: "Availability (7 days)", weight: 20 },
+  { id: "availability30", label: "Availability (30 days)", weight: 5, capsTotal: false },
   { id: "wan", label: "Internet", weight: 15 },
   // Corteca management link: losing it doesn't mean the subscriber lost the internet, so it
   // counts a little and never caps the total.
@@ -24,8 +29,10 @@ export const QOE_DIMENSIONS: { id: QoeDimensionId; label: string; weight: number
   { id: "airtime", label: "Airtime", weight: 10 },
 ];
 
-/** The total may be at most this far above the weakest measured dimension. */
+/** The total aims to be at most this far above the weakest measured dimension… */
 export const QOE_CAP_MARGIN = 15;
+/** …but the weakest dimension takes at most this many points off the average. */
+export const QOE_MAX_PULL = 15;
 
 export interface QoeMetric {
   label: string;
@@ -68,8 +75,12 @@ export interface QoeScore {
   overall: number | null;
   /** Weighted average before the cap. */
   average: number | null;
-  /** The dimension that capped the total, when the cap applied. */
+  /** The dimension that pulled the total below the average, when the cap applied. */
   cappedBy: QoeDimensionId | null;
+  /** Points the cap took off the average (rounded). */
+  pull: number;
+  /** Internet down now: the total is held to QOE_CAP_MARGIN. */
+  internetDown: boolean;
   dimensions: QoeDimension[];
   /** Largest losses first. */
   reasons: QoeReason[];
@@ -95,13 +106,17 @@ export function computeQoe(input: QoeInput): QoeScore {
   const scored = dimensions.filter((d) => d.score != null);
   const totalWeight = scored.reduce((s, d) => s + d.weight, 0);
   if (!scored.length || !totalWeight) {
-    return { overall: null, average: null, cappedBy: null, dimensions, reasons: [], missing: collectMissing(dimensions) };
+    return { overall: null, average: null, cappedBy: null, pull: 0, internetDown: false, dimensions, reasons: [], missing: collectMissing(dimensions) };
   }
 
   const average = scored.reduce((s, d) => s + d.weight * (d.score as number), 0) / totalWeight;
   const weakest = capDimension(scored);
-  const cap = weakest ? (weakest.score as number) + QOE_CAP_MARGIN : Infinity;
-  const capped = weakest != null && cap < average;
+  // Internet's only metric once it is down is "connected now" = 0.
+  const internetDown = scored.some((d) => d.id === "wan" && d.score === 0);
+  const pull = weakest && !internetDown
+    ? Math.min(QOE_MAX_PULL, Math.max(0, average - ((weakest.score as number) + QOE_CAP_MARGIN)))
+    : 0;
+  const overall = internetDown ? Math.min(average, QOE_CAP_MARGIN) : average - pull;
 
   const reasons: QoeReason[] = [];
   for (const d of scored) {
@@ -114,16 +129,18 @@ export function computeQoe(input: QoeInput): QoeScore {
   reasons.sort((a, b) => b.points - a.points);
 
   return {
-    overall: Math.round(capped ? cap : average),
+    overall: Math.round(overall),
     average: Math.round(average),
-    cappedBy: capped && weakest ? weakest.id : null,
+    cappedBy: internetDown ? "wan" : pull > 0 && weakest ? weakest.id : null,
+    pull: Math.round(average) - Math.round(overall),
+    internetDown,
     dimensions,
     reasons: reasons.filter((r) => r.points > 0),
     missing: collectMissing(dimensions),
   };
 }
 
-/** The weakest scored dimension that may cap the total. */
+/** The weakest scored dimension that may pull the total down. */
 export function capDimension(scored: QoeDimension[]): QoeDimension | null {
   return scored.filter((d) => d.capsTotal !== false)
     .reduce<QoeDimension | null>((a, b) => (!a || (b.score as number) < (a.score as number) ? b : a), null);

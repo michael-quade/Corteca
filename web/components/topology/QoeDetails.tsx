@@ -25,8 +25,8 @@ export function QoeDetails({ qoe, capMargin }: { qoe: QoeScore; capMargin: numbe
         </div>
       ))}
       <p className="border-t border-neutral-200 pt-2 text-neutral-500">
-        A dimension is the mean of its metrics; the total is their weighted mean, at most {capMargin} above the
-        weakest (Cloud connection never caps). The (i) next to Home QoE explains every step.
+        A dimension is the mean of its metrics; the total is their weighted mean, minus up to 15 when it is more
+        than {capMargin} above the weakest (Availability (30 days) and Cloud connection never count as weakest). The (i) next to Home QoE explains every step.
       </p>
     </div>
   );

@@ -18,7 +18,7 @@ const R = `${DE}*.Radio.*.`;
 const NARROW = [
   `${DE}*.ID`,
   `${R}BSS.*.BSSID`, `${R}BSS.*.STA.*.MACAddress`, `${R}BSS.*.STA.*.ClientCapabilities`, `${R}BackhaulSta.MACAddress`,
-  ...['Utilization', 'X_ALU-COM_EWMA_Utilization', 'Transmit', 'ReceiveSelf', 'ReceiveOther', 'Noise'].map((p) => `${R}${p}`),
+  ...['Utilization', 'X_ALU-COM_EWMA_Utilization', 'Transmit', 'ReceiveSelf', 'ReceiveOther', 'X_ALU-COM_EWMA_ReceiveOther', 'Noise', 'X_ALU-COM_EWMA_Noise'].map((p) => `${R}${p}`),
   `${R}CurrentOperatingClassProfile.*.Class`, `${R}CurrentOperatingClassProfile.*.Channel`, `${R}CurrentOperatingClassProfile.*.TxPower`,
   // MLO stations (Beacons' backhaul and WiFi 7 clients) are only here, not under BSS.*.STA.
   `${DE}*.APMLD.*.STAMLD.*.MLDMACAddress`, `${DE}*.APMLD.*.STAMLD.*.AffiliatedSTA.*.MACAddress`,

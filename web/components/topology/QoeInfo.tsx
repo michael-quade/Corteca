@@ -2,7 +2,7 @@
 
 import { useRef, useState, type SyntheticEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { QOE_CAP_MARGIN, QOE_DIMENSIONS, QOE_TONE, capDimension, type QoeScore } from "@/web/lib/qoeScore";
+import { QOE_CAP_MARGIN, QOE_DIMENSIONS, QOE_MAX_PULL, QOE_TONE, capDimension, type QoeScore } from "@/web/lib/qoeScore";
 import { QOE_ANCHORS, describeAnchor, formatAnchor, scoreBy } from "@/web/lib/qoeAnchors";
 import { QoeRules } from "./QoeRules";
 
@@ -33,7 +33,8 @@ function ThisHome({ qoe }: { qoe: QoeScore }) {
   const left = qoe.dimensions.filter((d) => d.score == null);
   const weakest = capDimension(scored);
   if (!weakest) return null;
-  const cap = (weakest.score as number) + QOE_CAP_MARGIN;
+  const aim = (weakest.score as number) + QOE_CAP_MARGIN;
+  const score = <b className="text-neutral-900">{qoe.overall}</b>;
   return (
     <>
       <Formula>
@@ -43,11 +44,15 @@ function ThisHome({ qoe }: { qoe: QoeScore }) {
       {left.length > 0 && (
         <p>Left out: {left.map((d) => `${d.label} (${d.notApplicable ?? "not measured"})`).join(", ")}.</p>
       )}
-      <p>
-        Weakest (that can cap) is {weakest.label} at {weakest.score}, so the cap is {weakest.score} + {QOE_CAP_MARGIN} = {cap}.{" "}
-        {qoe.cappedBy ? <>The average {qoe.average} is above it, so the score is <b className="text-neutral-900">{qoe.overall}</b>.</>
-          : <>The average is under the cap, so the score is <b className="text-neutral-900">{qoe.overall}</b>.</>}
-      </p>
+      {qoe.internetDown ? (
+        <p>The internet is down, so the score is held to {QOE_CAP_MARGIN}: {score}.</p>
+      ) : (
+        <p>
+          Weakest (that can cap) is {weakest.label} at {weakest.score}: {weakest.score} + {QOE_CAP_MARGIN} = {aim}.{" "}
+          {aim >= qoe.average ? <>The average is not above that, so nothing comes off: the score is {score}.</>
+            : <>The average is {qoe.average - aim} above it, of which at most {QOE_MAX_PULL} comes off: {qoe.average} − {qoe.pull} = {score}.</>}
+        </p>
+      )}
     </>
   );
 }
@@ -64,7 +69,7 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
     const t = trigger.current, box = t?.closest("section");
     if (t && box) setOffset(Math.max(10, t.getBoundingClientRect().left - box.getBoundingClientRect().left + 10));
   };
-  const ex = QOE_ANCHORS.gatewayOutages, multi = QOE_ANCHORS.ethernetRate;
+  const ex = QOE_ANCHORS.gatewayOutages30, multi = QOE_ANCHORS.ethernetRate;
   const noCap = QOE_DIMENSIONS.filter((d) => d.capsTotal === false).map((d) => d.label).join(", ");
 
   return (
@@ -115,9 +120,15 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
             <p>Over the dimensions that have a score; one that doesn&apos;t apply (single AP: no backhaul) or wasn&apos;t measured drops out and the other weights count for more.</p>
           </Step>
 
-          <Step n={4} title={`Capped at the weakest dimension + ${QOE_CAP_MARGIN}`}>
-            <Formula>score = min(average, weakest + {QOE_CAP_MARGIN})</Formula>
-            <p>So one bad area can&apos;t hide behind good ones. ◂ marks the dimension that capped it. {noCap} never caps: losing Corteca doesn&apos;t mean the home lost the internet.</p>
+          <Step n={4} title={`The weakest dimension takes off up to ${QOE_MAX_PULL}`}>
+            <Formula>score = average − min({QOE_MAX_PULL}, max(0, average − (weakest + {QOE_CAP_MARGIN})))</Formula>
+            <p>
+              If the average is more than {QOE_CAP_MARGIN} above the weakest dimension, the excess comes off, but never more than{" "}
+              {QOE_MAX_PULL} points. So one bad area shows in the score without hiding everything that works. ◂ marks that dimension.{" "}
+              {noCap} never pull the score down: the 30-day view is history (the last 7 days weigh most), and losing
+              Corteca doesn&apos;t mean the home lost the internet. One exception: with
+              the internet down the score is at most {QOE_CAP_MARGIN}.
+            </p>
           </Step>
 
           <div className="space-y-1 rounded-lg bg-blue-50/60 p-2.5 text-neutral-700">
@@ -127,7 +138,7 @@ export function QoeInfo({ qoe }: { qoe: QoeScore }) {
 
           <Step n={5} title="Biggest losses">
             <Formula>points = (100 − measurement) ÷ measurements in its dimension × weight ÷ Σ weight</Formula>
-            <p>What each measurement costs the average (before the cap); all of them add up to 100 − average, give or take rounding. Click one to select the device or link it names.</p>
+            <p>What each measurement costs the average (before the weakest-dimension pull); all of them add up to 100 − average, give or take rounding. Click one to select the device or link it names.</p>
           </Step>
 
           <p className="text-neutral-600">

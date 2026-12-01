@@ -7,7 +7,7 @@ import type { MeasuredDimension, QoeDimensionId, QoeInput, QoeMetric } from "@/w
 import { clientName, clientSignalDbm, isWired } from "@/web/lib/clientFields";
 import { bandUpgrade } from "@/web/lib/clientInsights";
 import { WEAK_SIGNAL_DBM } from "@/web/lib/topologySelection";
-import { BACKHAUL_RATING as RATING, QOE_ANCHORS as A, RECENT_OUTAGE_WEIGHT, scoreBy } from "@/web/lib/qoeAnchors";
+import { BACKHAUL_RATING as RATING, QOE_ANCHORS as A, scoreBy } from "@/web/lib/qoeAnchors";
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;
@@ -21,7 +21,8 @@ export function measureDimensions(input: QoeInput): Record<QoeDimensionId, Measu
   const events = input.events?.filter((it) => (it.end ?? it.start) >= now - 30 * DAY) ?? null;
   const eventsMissing = input.eventsState === "loading" ? "events (loading)" : "events (not available)";
   return {
-    availability: availability(network, events, now, eventsMissing),
+    availability7: availability(network, events, now, 7, eventsMissing),
+    availability30: availability(network, events, now, 30, eventsMissing),
     wan: wan(network),
     cloud: cloud(network, events, eventsMissing),
     backhaul: backhaul(network, events, now, eventsMissing),
@@ -31,7 +32,7 @@ export function measureDimensions(input: QoeInput): Record<QoeDimensionId, Measu
   };
 }
 
-// ── Availability: outages and reboots over 30 days, APs offline now ─────────────
+// ── Availability: outages and reboots over 7 and 30 days, APs offline now ───────
 
 // Reboots someone asked for (Corteca console / app / operator) don't count against the home,
 // and neither does an outage that is only such a reboot.
@@ -44,12 +45,21 @@ const isPlanned = (it: EventItem) => {
 };
 const isOutage = (it: EventItem) => it.kind === "outage" && !it.cloudOnly && !isPlanned(it);
 
-function availability(network: McpNetwork, events: EventItem[] | null, now: number, eventsMissing: string): MeasuredDimension {
+type Window = 7 | 30;
+const AV = {
+  7: { gateway: A.gatewayOutages7, beacon: A.beaconOutages7, reboots: A.reboots7 },
+  30: { gateway: A.gatewayOutages30, beacon: A.beaconOutages30, reboots: A.reboots30 },
+} as const;
+
+/** Availability over the last `days`: outages and reboots in that window (7 days also: APs offline now). */
+function availability(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string): MeasuredDimension {
   const metrics: QoeMetric[] = [];
   const root = network.aps.find((a) => a.role === "root");
+  const a = AV[days];
+  const inWindow = `in ${days} days`;
 
-  const offline = network.aps.filter((a) => !a.online);
-  if (network.aps.length) {
+  const offline = network.aps.filter((x) => !x.online);
+  if (days === 7 && network.aps.length) {
     metrics.push({
       label: A.apsOffline.label,
       value: `${offline.length} of ${network.aps.length}`,
@@ -60,14 +70,14 @@ function availability(network: McpNetwork, events: EventItem[] | null, now: numb
   }
   if (!events) return { metrics, missing: [eventsMissing] };
 
-  const outages = events.filter(isOutage);
+  const outages = events.filter((it) => isOutage(it) && (it.end ?? it.start) >= now - days * DAY);
   const gwOutages = root ? outages.filter((it) => it.device === root.mac) : [];
   if (root) {
     metrics.push({
-      label: A.gatewayOutages.label,
+      label: a.gateway.label,
       value: String(gwOutages.length),
-      score: scoreBy(A.gatewayOutages, gwOutages.length),
-      reason: gwOutages.length ? `Gateway offline ${times(gwOutages.length)} in 30 days` : undefined,
+      score: scoreBy(a.gateway, gwOutages.length),
+      reason: gwOutages.length ? `Gateway offline ${times(gwOutages.length)} ${inWindow}` : undefined,
       target: { kind: "ap", id: root.mac },
     });
   }
@@ -75,22 +85,16 @@ function availability(network: McpNetwork, events: EventItem[] | null, now: numb
   // A Beacon that went down with the gateway is already counted there.
   const withGateway = (it: EventItem) => gwOutages.some((g) =>
     Math.abs(g.start - it.start) <= 3 * MINUTE || (it.start >= g.start && (g.end == null || it.start <= g.end)));
-  const beacons = network.aps.filter((a) => a.role !== "root");
+  const beacons = network.aps.filter((x) => x.role !== "root");
   if (beacons.length) {
-    // Recent outages weigh more: the last 7 days count RECENT_OUTAGE_WEIGHT×, days 8–30 once.
-    const per = beacons.map((ap) => {
-      const own = outages.filter((it) => it.device === ap.mac && !withGateway(it));
-      const recent = own.filter((it) => it.start >= now - 7 * DAY).length;
-      return { ap, recent, all: own.length, weighted: RECENT_OUTAGE_WEIGHT * recent + (own.length - recent) };
-    });
-    const mean = per.reduce((s, x) => s + x.weighted, 0) / beacons.length;
-    const worst = per.reduce((a, b) => (b.weighted > a.weighted ? b : a));
-    const sum = (k: "recent" | "all") => per.reduce((s, x) => s + x[k], 0);
+    const per = beacons.map((ap) => ({ ap, n: outages.filter((it) => it.device === ap.mac && !withGateway(it)).length }));
+    const mean = per.reduce((s, x) => s + x.n, 0) / beacons.length;
+    const worst = per.reduce((x, y) => (y.n > x.n ? y : x));
     metrics.push({
-      label: A.beaconOutages.label,
-      value: `${mean.toFixed(1)} (${sum("recent")} in 7 d, ${sum("all")} in 30 d)`,
-      score: scoreBy(A.beaconOutages, mean),
-      reason: worst.all ? `${apName(worst.ap)} offline ${times(worst.recent)} in 7 days, ${times(worst.all)} in 30 days` : undefined,
+      label: a.beacon.label,
+      value: `${mean.toFixed(1)} (${per.reduce((s, x) => s + x.n, 0)} in all)`,
+      score: scoreBy(a.beacon, mean),
+      reason: worst.n ? `${apName(worst.ap)} offline ${times(worst.n)} ${inWindow}` : undefined,
       target: { kind: "ap", id: worst.ap.mac },
     });
   }
@@ -98,10 +102,12 @@ function availability(network: McpNetwork, events: EventItem[] | null, now: numb
   const reboots = outages.flatMap((it) => it.events)
     .filter((e) => e.operation === "DEV_REBOOT" && !isRequestedReboot(e));
   metrics.push({
-    label: A.reboots.label,
+    label: a.reboots.label,
     value: String(reboots.length),
-    score: scoreBy(A.reboots, reboots.length),
-    reason: reboots.length ? `${reboots.length} reboot${reboots.length === 1 ? "" : "s"} not requested remotely in 30 days (power cycles, button, crashes)` : undefined,
+    score: scoreBy(a.reboots, reboots.length),
+    reason: reboots.length
+      ? `${reboots.length} reboot${reboots.length === 1 ? "" : "s"} not requested remotely ${inWindow} (power cycles, button, crashes)`
+      : undefined,
     target: reboots[0]?.device ? { kind: "ap", id: reboots[0].device } : null,
   });
   return { metrics, missing: [] };
@@ -259,6 +265,8 @@ function clients(network: McpNetwork): MeasuredDimension {
 }
 
 // ── Airtime: busiest radio, other networks, noise (gateway Data Elements) ───────
+// Scored from the gateway's EWMA averages where it reports them: the instant values jump between
+// reads (noise −91 ↔ −69 dBm 15 s apart on A8-FB-40-AE-F5-C3), and one spike could cap the total.
 
 function airtime(network: McpNetwork): MeasuredDimension {
   const radios = network.aps.filter((a) => a.online).flatMap((ap) => (ap.radios ?? []).map((r) => ({ ap, r })));
@@ -277,17 +285,19 @@ function airtime(network: McpNetwork): MeasuredDimension {
       reason: v > 40 ? `${where(busy)} radio ${v}% busy` : undefined, target: { kind: "ap", id: busy.ap.mac },
     });
   }
-  const other = top(radios, (x) => x.r.receiveOther);
+  const otherOf = (x: (typeof radios)[number]) => x.r.receiveOtherAvg ?? x.r.receiveOther;
+  const other = top(radios, otherOf);
   if (other) {
-    const v = Math.round(other.r.receiveOther as number);
+    const v = Math.round(otherOf(other) as number);
     metrics.push({
       label: A.otherNetworks.label, value: `${v}% · ${where(other)}`, score: scoreBy(A.otherNetworks, v),
       reason: v > 0 ? `Other networks take ${v}% of ${where(other)} airtime` : undefined, target: { kind: "ap", id: other.ap.mac },
     });
   }
-  const noise = top(radios, (x) => x.r.noiseDbm);
+  const noiseOf = (x: (typeof radios)[number]) => x.r.noiseDbmAvg ?? x.r.noiseDbm;
+  const noise = top(radios, noiseOf);
   if (noise) {
-    const v = Math.round(noise.r.noiseDbm as number);
+    const v = Math.round(noiseOf(noise) as number);
     metrics.push({
       label: A.noise.label, value: `${v} dBm · ${where(noise)}`, score: scoreBy(A.noise, v),
       reason: v > -95 ? `Noise ${v} dBm on ${where(noise)}` : undefined, target: { kind: "ap", id: noise.ap.mac },

@@ -17,7 +17,11 @@ export interface ApRadio {
   receiveSelf: number | null;
   /** Airtime taken by other networks / non-WiFi energy heard on the channel. */
   receiveOther: number | null;
+  /** Smoothed (EWMA) receiveOther, 0–100. */
+  receiveOtherAvg?: number | null;
   noiseDbm: number | null;
+  /** Smoothed (EWMA) noise, dBm: the instant value jumps ±20 dB between reads. */
+  noiseDbmAvg?: number | null;
   /** BSSIDs this radio broadcasts (lowercase colon form): fronthaul and backhaul BSSs. */
   bssids?: string[];
   /** This radio's backhaul station MAC on a Beacon (its uplink to the parent AP). */
@@ -73,7 +77,9 @@ export function parseRadio(p: Record<string, string>): ApRadio | null {
     transmit: pct(p.Transmit),
     receiveSelf: pct(p.ReceiveSelf),
     receiveOther: pct(p.ReceiveOther),
+    receiveOtherAvg: pct(p["X_ALU-COM_EWMA_ReceiveOther"]),
     noiseDbm: anpiDbm(p.Noise),
+    noiseDbmAvg: anpiDbm(p["X_ALU-COM_EWMA_Noise"]),
     bssids: Object.entries(p).filter(([k, v]) => /^BSS\.\d+\.BSSID$/.test(k) && v).map(([, v]) => v.toLowerCase()),
     backhaulStaMac: p["BackhaulSta.MACAddress"]?.toLowerCase() || null,
   };
