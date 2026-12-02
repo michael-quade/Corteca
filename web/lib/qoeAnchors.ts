@@ -18,10 +18,10 @@ export interface QoeAnchor {
   note?: string;
 }
 
-const GATEWAY_NOTE = "the gateway down; outages that are only a remotely requested reboot don't count";
-const BEACON_NOTE = "average over Beacons weighted by the clients each serves; a Beacon that went down with the gateway counts once, on the gateway";
+const GATEWAY_NOTE = "the gateway down; outages that are only a remotely requested reboot, or happen during a firmware upgrade, don't count";
+const BEACON_NOTE = "average over Beacons weighted by the clients each serves; a Beacon that went down with the gateway counts once, on the gateway; outages during a firmware upgrade (its own or the gateway's) don't count";
 const CLOUD_NOTE = "the gateway lost its connection to Corteca while the home stayed up; the internet may or may not have been down";
-const REBOOT_NOTE = "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator don't count; a Beacon's reboots weighted by its use";
+const REBOOT_NOTE = "counts power cycles, reboots from the device's button and crashes; reboots asked for from the console, app or operator, and the reboots of a firmware upgrade, don't count; a Beacon's reboots weighted by its use";
 
 export const QOE_ANCHORS = {
   apsOffline: { dimension: "availability7", label: "Access points offline now", points: [[0, 100], [0.5, 0]], unit: "share", note: "share of APs, weighted by the clients each serves" },
@@ -33,8 +33,8 @@ export const QOE_ANCHORS = {
   reboots30: { dimension: "availability30", label: "Reboots not requested remotely, 30 days", points: [[0, 100], [5, 0]], unit: "count", note: REBOOT_NOTE },
   cloudDrops7: { dimension: "cloud7", label: "Cloud disconnections, 7 days", points: [[0, 100], [5, 0]], unit: "count", note: CLOUD_NOTE },
   cloudDrops30: { dimension: "cloud30", label: "Cloud disconnections, 30 days", points: [[0, 100], [20, 0]], unit: "count", note: CLOUD_NOTE },
-  backhaulBad7: { dimension: "backhaul7", label: "Backhaul went bad, 7 days", points: [[0, 100], [20, 0]], unit: "count", note: "per wireless Beacon, weighted by the clients behind it" },
-  backhaulBad30: { dimension: "backhaul30", label: "Backhaul went bad, 30 days", points: [[0, 100], [60, 0]], unit: "count", note: "per wireless Beacon, weighted by the clients behind it" },
+  backhaulBad7: { dimension: "backhaul7", label: "Backhaul went bad, 7 days", points: [[0, 100], [20, 0]], unit: "count", note: "per wireless Beacon, weighted by the clients behind it; not during a firmware upgrade of the Beacon or the gateway" },
+  backhaulBad30: { dimension: "backhaul30", label: "Backhaul went bad, 30 days", points: [[0, 100], [60, 0]], unit: "count", note: "per wireless Beacon, weighted by the clients behind it; not during a firmware upgrade of the Beacon or the gateway" },
   ethernetRate: { dimension: "backhaul7", label: "Slowest Ethernet backhaul", points: [[1000, 100], [100, 75], [10, 0]], unit: "Mbps" },
   weakClients: {
     dimension: "coverage", label: "WiFi clients below −70 dBm", points: [[0, 100], [1, 0]], unit: "share",

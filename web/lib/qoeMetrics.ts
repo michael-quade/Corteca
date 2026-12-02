@@ -10,6 +10,7 @@ import { WEAK_SIGNAL_DBM } from "@/web/lib/topologySelection";
 import { airtime } from "@/web/lib/qoeAirtime";
 import { servedBy, usageWeights, weightedSum, type ApUsage } from "@/web/lib/qoeUsage";
 import { BACKHAUL_RATING as RATING, QOE_ANCHORS as A, scoreBy } from "@/web/lib/qoeAnchors";
+import { inUpgrade, notCounted, upgradesOf, type Upgrades } from "@/web/lib/qoeUpgrades";
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;
@@ -25,14 +26,15 @@ export function measureDimensions(input: QoeInput, usage: ApUsage): Record<QoeDi
   const { network, now } = input;
   const events = input.events?.filter((it) => (it.end ?? it.start) >= now - 30 * DAY) ?? null;
   const eventsMissing = input.eventsState === "loading" ? "events (loading)" : "events (not available)";
+  const fw = upgradesOf(input.events ?? [], network);
   return {
-    availability7: availability(network, events, now, 7, eventsMissing, usage),
-    availability30: availability(network, events, now, 30, eventsMissing, usage),
+    availability7: availability(network, events, now, 7, eventsMissing, usage, fw),
+    availability30: availability(network, events, now, 30, eventsMissing, usage, fw),
     wan: wan(network),
     cloud7: cloud(network, events, now, 7, eventsMissing),
     cloud30: cloud(network, events, now, 30, eventsMissing),
-    backhaul7: backhaul(network, events, now, 7, eventsMissing, usage),
-    backhaul30: backhaul(network, events, now, 30, eventsMissing, usage),
+    backhaul7: backhaul(network, events, now, 7, eventsMissing, usage, fw),
+    backhaul30: backhaul(network, events, now, 30, eventsMissing, usage, fw),
     coverage: coverage(network),
     clients: clients(network),
     airtime: airtime(network, input.airtime, usage),
@@ -41,8 +43,8 @@ export function measureDimensions(input: QoeInput, usage: ApUsage): Record<QoeDi
 
 // ── Availability: outages and reboots over 7 and 30 days, APs offline now ───────
 
-// Reboots someone asked for (Corteca console / app / operator) don't count against the home,
-// and neither does an outage that is only such a reboot.
+// Reboots asked for (console / app / operator) don't count, nor an outage that is only such a reboot,
+// nor anything during a firmware upgrade (qoeUpgrades.ts). TODO: factory resets still count — undecided.
 const REQUESTED_REBOOT = /^remote/i;
 const isRequestedReboot = (e: EventItem["events"][number]) =>
   e.operation === "DEV_REBOOT" && (e.originType === "USER" || REQUESTED_REBOOT.test(e.data.reason ?? ""));
@@ -59,7 +61,7 @@ const AV = {
 } as const;
 
 /** Availability over the last `days`: outages and reboots in that window (7 days also: APs offline now). */
-function availability(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string, usage: ApUsage): MeasuredDimension {
+function availability(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string, usage: ApUsage, fw: Upgrades): MeasuredDimension {
   const metrics: QoeMetric[] = [];
   const root = network.aps.find((a) => a.role === "root");
   const a = AV[days];
@@ -79,12 +81,15 @@ function availability(network: McpNetwork, events: EventItem[] | null, now: numb
   }
   if (!events) return { metrics, missing: [eventsMissing] };
 
-  const outages = events.filter((it) => isOutage(it) && (it.end ?? it.start) >= now - days * DAY);
+  const inWin = events.filter((it) => isOutage(it) && (it.end ?? it.start) >= now - days * DAY);
+  const outages = inWin.filter((it) => !inUpgrade(fw, it.device, it.start));
+  const upgradeOutages = inWin.filter((it) => !outages.includes(it));
   const gwOutages = root ? outages.filter((it) => it.device === root.mac) : [];
   if (root) {
+    const gwUpgrades = upgradeOutages.filter((it) => it.device === root.mac).length;
     metrics.push({
       label: a.gateway.label,
-      value: String(gwOutages.length),
+      value: `${gwOutages.length}${gwUpgrades ? ` (${notCounted(gwUpgrades, "outage")})` : ""}`,
       score: scoreBy(a.gateway, gwOutages.length),
       reason: gwOutages.length ? `Gateway offline ${times(gwOutages.length)} ${inWindow}` : undefined,
       target: { kind: "ap", id: root.mac },
@@ -113,16 +118,19 @@ function availability(network: McpNetwork, events: EventItem[] | null, now: numb
   // Gateway reboots count once each; a Beacon's by its usage weight among the Beacons (× their
   // number, so equal use counts each reboot once).
   const reboots = outages.flatMap((it) => it.events)
-    .filter((e) => e.operation === "DEV_REBOOT" && !isRequestedReboot(e));
+    .filter((e) => e.operation === "DEV_REBOOT" && !isRequestedReboot(e) && !inUpgrade(fw, e.device, e.at));
+  const upgradeReboots = inWin.flatMap((it) => it.events)
+    .filter((e) => e.operation === "DEV_REBOOT" && !isRequestedReboot(e) && !reboots.includes(e)).length;
+  const upgradeNote = upgradeReboots ? `; ${notCounted(upgradeReboots, "reboot")}` : "";
   const bw = usageWeights(beacons.map((x) => x.mac), usage);
   const counted = reboots.reduce((s, e) => s + (root && e.device && norm(e.device) === norm(root.mac)
     ? 1 : (bw.get(norm(e.device ?? "")) ?? 1 / Math.max(1, beacons.length)) * beacons.length), 0);
   metrics.push({
     label: a.reboots.label,
-    value: reboots.length ? `${reboots.length} (${counted.toFixed(1)} weighted)` : "0",
+    value: `${reboots.length ? `${reboots.length} (${counted.toFixed(1)} weighted)` : "0"}${upgradeNote}`,
     score: scoreBy(a.reboots, counted),
     reason: reboots.length
-      ? `${reboots.length} reboot${reboots.length === 1 ? "" : "s"} not requested remotely ${inWindow} (power cycles, button, crashes)`
+      ? `${reboots.length} reboot${reboots.length === 1 ? "" : "s"} not requested remotely ${inWindow} (power cycles, button, crashes)${upgradeNote}`
       : undefined,
     target: reboots[0]?.device ? { kind: "ap", id: reboots[0].device } : null,
   });
@@ -175,7 +183,7 @@ function cloud(network: McpNetwork, events: EventItem[] | null, now: number, day
 
 // ── Backhaul: 7 days = Corteca's rating now, bad episodes, slow Ethernet; 30 days = bad episodes ──
 
-function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string, usage: ApUsage): MeasuredDimension {
+function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, days: Window, eventsMissing: string, usage: ApUsage, fw: Upgrades): MeasuredDimension {
   const links = network.backhaul.filter((l) => l.medium);
   if (!links.length) return { metrics: [], missing: [], notApplicable: network.aps.length > 1 ? "No backhaul reported" : "Single access point" };
   const metrics: QoeMetric[] = [];
@@ -210,7 +218,9 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
   if (wireless.length) {
     if (!events) missing.push(eventsMissing);
     else {
-      const recent = events.filter((it) => it.kind === "backhaul" && it.start >= now - days * DAY);
+      const all = events.filter((it) => it.kind === "backhaul" && it.start >= now - days * DAY);
+      const recent = all.filter((it) => !inUpgrade(fw, it.device, it.start));
+      const skipped = all.length - recent.length;
       const a = days === 7 ? A.backhaulBad7 : A.backhaulBad30;
       const byAp = new Map<string, number>();
       for (const it of recent) if (it.device) byAp.set(it.device, (byAp.get(it.device) ?? 0) + it.times);
@@ -221,7 +231,7 @@ function backhaul(network: McpNetwork, events: EventItem[] | null, now: number, 
       const worstAp = worstMac ? ap(worstMac) : undefined;
       metrics.push({
         label: a.label,
-        value: `${perBeacon.toFixed(1)} weighted (${total} in all)`,
+        value: `${perBeacon.toFixed(1)} weighted (${total} in all${skipped ? `; ${notCounted(skipped, "episode")}` : ""})`,
         score: scoreBy(a, perBeacon),
         reason: total
           ? `Backhaul went bad ${times(total)} in ${days} days${worstAp ? `, ${worstN} on ${apName(worstAp)}${servedNote(usage, worstAp.mac)}` : ""}`
