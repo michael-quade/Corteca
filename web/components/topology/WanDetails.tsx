@@ -6,12 +6,14 @@ import { wanConnected, wanNatNote } from "@/web/lib/wanInfo";
 import type { Selection } from "@/web/lib/topologySelection";
 import { DetailRow, DetailSection, JumpButton, apLabel, formatDuration, formatMbps } from "./DetailParts";
 import { GatewayLocation } from "./GatewayLocation";
+import { useWanRetry } from "./WanRetry";
 
 const CONNECTION_TYPE: Record<string, string> = { IP_Routed: "Routed", IP_Bridged: "Bridged", PPPoE_Bridged: "PPPoE bridged" };
 
 /** WAN panel: the gateway's Internet connection and WAN port, read live from the gateway (TR-181). */
 export function WanDetails({ network, gateway, onSelect }: { network: McpNetwork; gateway: McpAccessPoint; onSelect: (s: Selection) => void }) {
   const wan = network.wan;
+  const retry = useWanRetry();
   if (wan === undefined) {
     return (
       <p className="flex items-center gap-2 px-4 py-3 text-xs text-neutral-500">
@@ -40,7 +42,14 @@ export function WanDetails({ network, gateway, onSelect }: { network: McpNetwork
         </DetailRow>
       </DetailSection>
       {!info ? (
-        <p className="px-4 py-3 text-xs text-neutral-500">WAN details unavailable: the gateway didn&apos;t answer (it may be offline).</p>
+        <div className="flex items-center gap-3 px-4 py-3 text-xs text-neutral-600">
+          <p className="flex-1">Couldn&apos;t read the WAN status from the gateway (tried twice). It may be offline or busy.</p>
+          {retry && (
+            <button type="button" onClick={retry} className="flex-shrink-0 rounded-lg border border-blue-600 bg-white px-2.5 py-1 font-medium text-blue-600 hover:bg-blue-50">
+              Retry
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <DetailSection title="WAN interface" summary={"Interface, services, addressing, DNS"}>

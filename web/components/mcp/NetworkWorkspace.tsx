@@ -16,6 +16,7 @@ import { applyModelBands } from "@/web/lib/radioBands";
 import { McpDebugPanel, type McpResponse } from "@/web/components/McpDebugPanel";
 import { AiAnalysisCard, AI_SECTION } from "@/web/components/ai/AiAnalysisCard";
 import { DeviceRenameProvider } from "@/web/components/topology/DeviceRename";
+import { WanRetryContext } from "@/web/components/topology/WanRetry";
 import { subscriberName } from "@/web/components/SubscriberSearchBox";
 import { normaliseMcpNetwork } from "@/web/lib/mcpNetwork";
 import { applyDeviceNames } from "@/web/lib/deviceNames";
@@ -69,7 +70,7 @@ export function NetworkWorkspace({ networkId, subscriber, initialView, active, o
   const aiRef = useRef<HTMLDivElement>(null);
 
   // Names and WiFi details come from the gateway, after each MCP load.
-  const { names, wifi, ports, wan, setNickname } = useGatewayExtras(response?.homeWifiId ?? null, response);
+  const { names, wifi, ports, wan, retryWan, setNickname } = useGatewayExtras(response?.homeWifiId ?? null, response);
   // On-demand Corteca AI analysis / troubleshooting; findings land on the devices they mention.
   const ai = useAiAnalysis(networkId);
   // Bands for offline APs (they report none), by model.
@@ -193,6 +194,7 @@ export function NetworkWorkspace({ networkId, subscriber, initialView, active, o
 
       {network && response && !fetching && shown && (
         <DeviceRenameProvider networkId={response.homeWifiId} names={names} onRenamed={setNickname}>
+        <WanRetryContext.Provider value={retryWan}>
         <div className="space-y-6">
           {failedApis.length > 0 && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
@@ -269,6 +271,7 @@ export function NetworkWorkspace({ networkId, subscriber, initialView, active, o
 
           <McpDebugPanel response={response} />
         </div>
+        </WanRetryContext.Provider>
         </DeviceRenameProvider>
       )}
     </div>

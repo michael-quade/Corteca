@@ -23,7 +23,7 @@ export function InternetNode({ data }: NodeProps<InternetFlowNode>) {
   const handles = handleLayout(ui.layout);
   const info = wan && wan !== "error" ? wan : null;
   const up = info ? wanConnected(info) : null;
-  const status = wan === undefined ? "Checking…" : !info ? "Status unknown" : up ? "Connected" : info.connection ?? info.status;
+  const status = wan === undefined ? "Checking…" : !info ? "Couldn't read" : up ? "Connected" : info.connection ?? info.status;
   // The gateway's WAN IPv4; Corteca's public IP (often a long IPv6) when it isn't known.
   const ip = info?.ipv4 || gateway.wanIp;
 
@@ -45,7 +45,7 @@ export function InternetNode({ data }: NodeProps<InternetFlowNode>) {
           "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 ring-2 ring-offset-2",
           up === true ? "ring-emerald-500" : up === false ? "ring-red-500" : "ring-neutral-300"
         )}
-        title={status}
+        title={info ? status : "The gateway didn't answer the WAN status read. Open the panel to try again."}
       >
         <GlobeGlyph />
       </span>
