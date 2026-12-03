@@ -9,6 +9,8 @@ import type { ClientFilters, Selection } from "@/web/lib/topologySelection";
 import type { QoeScore } from "@/web/lib/qoeScore";
 import { QoeSummary } from "./QoeSummary";
 import { HomeManagement } from "./ManagementLabel";
+import { FirmwareLoad, ReleaseName } from "./SoftwareRelease";
+import { useNetworkSoftware } from "@/web/lib/useNetworkSoftware";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -49,11 +51,13 @@ function capturedLabel(iso: string): string {
 }
 
 /** The open drawer's content: status, gateway, APs by model, clients by WiFi band / wired. */
-export function NetworkSummaryBody({ summary, qoe, onSelect, capturedAt, filters, onFiltersChange }: {
+export function NetworkSummaryBody({ summary, qoe, onSelect, capturedAt, apMacs, filters, onFiltersChange }: {
   summary: NetworkSummary;
   qoe: QoeScore;
   onSelect: (s: Selection) => void;
   capturedAt: string | null;
+  /** The mesh's APs, to say whether they all run the gateway's load. */
+  apMacs: string[];
   filters: ClientFilters;
   onFiltersChange: (f: ClientFilters) => void;
 }) {
@@ -64,6 +68,10 @@ export function NetworkSummaryBody({ summary, qoe, onSelect, capturedAt, filters
   });
   const bands = SUMMARY_BANDS.filter((b) => clients.bands[b] > 0);
   const offline = aps.total - aps.online;
+  const software = useNetworkSoftware(gateway?.mac, capturedAt);
+  const gwSw = gateway ? software?.devices[gateway.mac] : undefined;
+  const apLoads = apMacs.map((m) => software?.devices[m]?.load).filter(Boolean);
+  const otherLoads = gwSw ? apLoads.filter((l) => l !== gwSw.load).length : 0;
 
   return (
     <div className="space-y-3 px-3.5 pb-3.5 pt-1">
@@ -76,7 +84,26 @@ export function NetworkSummaryBody({ summary, qoe, onSelect, capturedAt, filters
 
       <dl className="space-y-1.5 border-t border-neutral-100 pt-3">
         {gateway && <Row label="Gateway">{gateway.model || "—"}</Row>}
-        {gateway?.firmware && <Row label="Firmware"><span className="break-all text-xs">{gateway.firmware}</span></Row>}
+        {(gateway?.firmware || gwSw) && (
+          <Row label="Firmware">
+            <span className="flex flex-col items-end break-all">
+              <span className="text-xs">{gateway?.firmware || gwSw?.version}</span>
+              {gwSw && <FirmwareLoad sw={gwSw} />}
+            </span>
+          </Row>
+        )}
+        {gateway && (
+          <Row label="SW release">
+            {gwSw ? <ReleaseName sw={gwSw} /> : (
+              <span className="text-xs font-normal text-neutral-500">{software === undefined ? "…" : "Couldn't read the load"}</span>
+            )}
+            {otherLoads > 0 && (
+              <span className="block text-[11px] font-normal text-amber-700">
+                {otherLoads} of {apLoads.length} APs on another load — see each AP
+              </span>
+            )}
+          </Row>
+        )}
         {gateway && <Row label="Managed via"><HomeManagement gatewayMac={gateway.mac} /></Row>}
         <Row label="Access points">
           <span className="tabular-nums">{aps.total}</span>

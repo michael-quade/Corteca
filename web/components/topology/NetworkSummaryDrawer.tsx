@@ -88,7 +88,7 @@ export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFi
       </button>
       {open && (
         <div className="min-h-0 overflow-y-auto">
-          <NetworkSummaryBody summary={summary} qoe={qoe} onSelect={onSelect} capturedAt={network.capturedAt} filters={filters} onFiltersChange={onFiltersChange} />
+          <NetworkSummaryBody summary={summary} qoe={qoe} onSelect={onSelect} capturedAt={network.capturedAt} apMacs={network.aps.map((a) => a.mac)} filters={filters} onFiltersChange={onFiltersChange} />
         </div>
       )}
     </section>
