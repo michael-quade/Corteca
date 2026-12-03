@@ -6,6 +6,8 @@ import { Notice } from "@/web/components/corteca/Notice";
 import { HBarChart } from "@/web/components/fleet/HBarChart";
 import { ViewStatus } from "@/web/components/fleet/ViewStatus";
 import { OfflineAgeChart } from "./OfflineAgeChart";
+import { ManagementCard } from "./ManagementCard";
+import type { ManagementResponse } from "@/web/lib/fleet/management";
 import { fmtInt, pctOf, prettyModel } from "@/web/lib/fleet/labels";
 import type { InventoryResponse } from "@/web/lib/fleet/inventory";
 import type { FleetResource } from "@/web/lib/fleet/useFleetData";
@@ -29,8 +31,9 @@ const ICONS = {
  * models they are and how many firmware versions each model runs. "Hide offline > 1 year"
  * takes long-dead devices out of the offline counts.
  */
-export function InventoryView({ res, hideStale, onHideStale }: {
+export function InventoryView({ res, management, hideStale, onHideStale }: {
   res: FleetResource<InventoryResponse>;
+  management: FleetResource<ManagementResponse>;
   hideStale: boolean;
   onHideStale: (v: boolean) => void;
 }) {
@@ -84,6 +87,8 @@ export function InventoryView({ res, hideStale, onHideStale }: {
           {inv.offlineAge.length ? <OfflineAgeChart buckets={inv.offlineAge} /> : <p className="text-sm text-neutral-500">The offline device list couldn&apos;t be read.</p>}
         </CortecaCard>
       </div>
+
+      <ManagementCard res={management} />
 
       <CortecaCard title="Firmware versions per model" info="Distinct firmware versions Corteca has seen for each model. More versions = a more fragmented fleet to upgrade.">
         <HBarChart

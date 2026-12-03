@@ -10,6 +10,7 @@ import { BackhaulHistory } from "./BackhaulHistory";
 import { ApEvents } from "@/web/components/events/ApEvents";
 import { AiNotesSection } from "./AiNotesSection";
 import { GatewayLocation } from "./GatewayLocation";
+import { useApManagement } from "./ManagementLabel";
 import { DetailRow, DetailSection, JumpButton, apLabel, formatDate, formatMbps } from "./DetailParts";
 
 type Select = (sel: Selection) => void;
@@ -30,6 +31,7 @@ export function ApDetails({ network, ap, onSelect }: { network: McpNetwork; ap: 
   const parent = uplink && network.aps.find((a) => a.mac === uplink.parentMac);
   const children = network.backhaul.filter((l) => l.parentMac === ap.mac);
   const talkers = topTalkers(network, ap.mac);
+  const management = useApManagement(network.aps.find((a) => a.role === "root")?.mac, ap.mac);
 
   return (
     <>
@@ -63,6 +65,7 @@ export function ApDetails({ network, ap, onSelect }: { network: McpNetwork; ap: 
         <DetailRow label="MAC" mono>{ap.mac}</DetailRow>
         <DetailRow label="Serial" mono>{ap.serial}</DetailRow>
         <DetailRow label="Firmware" mono>{ap.firmware}</DetailRow>
+        <DetailRow label="Managed via">{management}</DetailRow>
         <DetailRow label="Hardware" mono>{ap.hardwareVersion}</DetailRow>
         <DetailRow label="LAN IP" mono>{ap.ipAddress}</DetailRow>
         <DetailRow label="Public IP" mono>{ap.wanIp}</DetailRow>

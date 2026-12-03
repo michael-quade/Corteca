@@ -6,11 +6,12 @@ import { TABLE_HEAD_ROW } from "@/web/components/corteca/styles";
 import { StatusPill } from "@/web/components/corteca/StatusPill";
 import { GATEWAY_KIND_META, type HomeApRow } from "@/web/lib/homeApStats";
 import { GATEWAY_COLOR } from "@/web/components/map/gatewayColors";
+import { MGMT_COLOR, MGMT_META } from "@/web/lib/managementType";
 
 const CONSOLE_BASE = process.env.NEXT_PUBLIC_CORTECA_CONSOLE_URL ?? "https://console.demo2.homewifi.nokia.com";
 const consoleUrl = (mac: string) => `${CONSOLE_BASE}/home-troubleshooting/dashboard?mac=${mac.toUpperCase().replace(/:/g, "-")}`;
 
-type Col = "accountName" | "homeId" | "customerId" | "gatewayModel" | "kind" | "aps" | "online";
+type Col = "accountName" | "homeId" | "customerId" | "gatewayModel" | "kind" | "mgmt" | "aps" | "online";
 
 const COLS: { key: Col; label: string; num?: boolean }[] = [
   { key: "accountName", label: "Account name" },
@@ -18,12 +19,13 @@ const COLS: { key: Col; label: string; num?: boolean }[] = [
   { key: "customerId", label: "Customer ID" },
   { key: "kind", label: "Gateway type" },
   { key: "gatewayModel", label: "Gateway model" },
+  { key: "mgmt", label: "Managed via" },
   { key: "aps", label: "WiFi devices", num: true },
   { key: "online", label: "Status" },
 ];
 
 const sortValue = (h: HomeApRow, c: Col): string | number =>
-  c === "aps" ? h.aps : c === "online" ? (h.online ? 1 : 0) : c === "kind" ? GATEWAY_KIND_META[h.kind].label : h[c];
+  c === "aps" ? h.aps : c === "online" ? (h.online ? 1 : 0) : c === "kind" ? GATEWAY_KIND_META[h.kind].label : c === "mgmt" ? MGMT_META[h.mgmt].label : h[c];
 
 /**
  * One row per home: gateway, its type, and how many WiFi devices (gateway + Beacons) it has. Row click
@@ -89,6 +91,13 @@ export function HomeApTable({ homes, showSource }: { homes: HomeApRow[]; showSou
                   </span>
                 </td>
                 <td className="max-w-[220px] truncate px-3 py-1.5 text-neutral-700">{h.gatewayModel || "—"}</td>
+                <td className="px-3 py-1.5 text-neutral-700" title={MGMT_META[h.mgmt].hint}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: MGMT_COLOR[h.mgmt] }} />
+                    {MGMT_META[h.mgmt].short}
+                    {h.mgmtMixed && <span className="text-xs text-amber-700">· mixed</span>}
+                  </span>
+                </td>
                 <td className="px-3 py-1.5 text-right tabular-nums text-neutral-900">
                   <span className="font-semibold">{h.aps}</span>
                   <span className="ml-1.5 text-xs text-neutral-500">{h.onlineAps} online</span>

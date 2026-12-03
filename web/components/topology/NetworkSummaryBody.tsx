@@ -8,6 +8,7 @@ import type { Band } from "@/web/lib/topologyFlow";
 import type { ClientFilters, Selection } from "@/web/lib/topologySelection";
 import type { QoeScore } from "@/web/lib/qoeScore";
 import { QoeSummary } from "./QoeSummary";
+import { HomeManagement } from "./ManagementLabel";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -76,6 +77,7 @@ export function NetworkSummaryBody({ summary, qoe, onSelect, capturedAt, filters
       <dl className="space-y-1.5 border-t border-neutral-100 pt-3">
         {gateway && <Row label="Gateway">{gateway.model || "—"}</Row>}
         {gateway?.firmware && <Row label="Firmware"><span className="break-all text-xs">{gateway.firmware}</span></Row>}
+        {gateway && <Row label="Managed via"><HomeManagement gatewayMac={gateway.mac} /></Row>}
         <Row label="Access points">
           <span className="tabular-nums">{aps.total}</span>
           <span className={cn("ml-1 text-xs font-normal", offline ? "text-amber-700" : "text-neutral-500")}>

@@ -1,4 +1,5 @@
 import type { MeshCount } from "./meshCounts";
+import { deviceMgmt, homeMgmt, type LiveMgmt, type MgmtKind } from "./managementType";
 
 // Per-home WiFi device counts from the fleet deployment report (one CSV row per managed
 // WiFi device; a home's rows share its "Home WiFi ID", the root gateway's MAC).
@@ -26,6 +27,10 @@ export interface HomeApRow {
   onlineAps: number;
   /** Gateway online (any device online when the report has no gateway row). */
   online: boolean;
+  /** TR-369 / USP or legacy Home Agent: the gateway's, else what the home's devices agree on. */
+  mgmt: MgmtKind;
+  /** Devices in the home are managed in different ways (e.g. a Home Agent gateway with a USP Beacon). */
+  mgmtMixed: boolean;
   /** Where aps / onlineAps / online come from: the deployment report, or Corteca's live mesh. */
   source: "report" | "mesh";
 }
@@ -56,9 +61,10 @@ export const isDeviceStub = (r: Record<string, string>) => DEVICE_FIELDS.every((
 
 /**
  * One row per home. Devices with no Home WiFi ID (not in any network) and stub rows are left out;
- * a home with only stub rows is left out too.
+ * a home with only stub rows is left out too. `live` (Corteca's online device list) fills the
+ * management type of online devices the report leaves blank.
  */
-export function homesFromReport(rows: Record<string, string>[]): HomeApRow[] {
+export function homesFromReport(rows: Record<string, string>[], live?: LiveMgmt | null): HomeApRow[] {
   const byHome = new Map<string, Record<string, string>[]>();
   for (const r of rows) {
     const id = (r["Home WiFi ID"] ?? "").trim();
@@ -73,6 +79,7 @@ export function homesFromReport(rows: Record<string, string>[]): HomeApRow[] {
     const code = (gw?.["Product Code"] ?? "").trim();
     const model = (gw?.["Model Name"] ?? "").trim() || (gatewayKind(code) !== "other" ? code : "");
     const onlineAps = devs.filter(isOnline).length;
+    const m = homeMgmt(devs.map((d) => deviceMgmt(d, live).kind), gw ? deviceMgmt(gw, live).kind : null);
     return {
       homeId,
       accountName: devs.find((d) => d["Account Name"])?.["Account Name"] ?? "",
@@ -82,6 +89,8 @@ export function homesFromReport(rows: Record<string, string>[]): HomeApRow[] {
       aps: devs.length,
       onlineAps,
       online: gw ? isOnline(gw) : onlineAps > 0,
+      mgmt: m.kind,
+      mgmtMixed: m.mixed,
       source: "report" as const,
     };
   });
@@ -121,6 +130,8 @@ const emptyKinds = (): Record<GatewayKind, number> => ({ beacon: 0, ont: 0, fwa:
 
 export interface HomeApSummary {
   homes: number;
+  byMgmt: Record<MgmtKind, number>;
+  mgmtMixed: number;
   /** Sum of the measured count (registered or online devices). */
   aps: number;
   avg: number;
@@ -131,12 +142,16 @@ export interface HomeApSummary {
 
 export function summariseHomes(homes: HomeApRow[], measure: ApMeasure = "configured"): HomeApSummary {
   const byKind = emptyKinds();
+  const byMgmt: Record<MgmtKind, number> = { usp: 0, homeAgent: 0, unknown: 0 };
+  let mgmtMixed = 0;
   const bucket = (n: number): ApBucket => ({ bucket: n, label: bucketLabel(n), homes: 0, ...emptyKinds() });
   const all = Array.from({ length: OPEN_BUCKET + 1 }, (_, i) => bucket(i));
   let aps = 0;
   for (const h of homes) {
     const n = apCount(h, measure);
     byKind[h.kind]++;
+    byMgmt[h.mgmt]++;
+    if (h.mgmtMixed) mgmtMixed++;
     const b = all[bucketOf(n)];
     b.homes++;
     b[h.kind]++;
@@ -144,6 +159,8 @@ export function summariseHomes(homes: HomeApRow[], measure: ApMeasure = "configu
   }
   return {
     homes: homes.length,
+    byMgmt,
+    mgmtMixed,
     aps,
     avg: homes.length ? aps / homes.length : 0,
     byKind,

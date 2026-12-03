@@ -34,11 +34,23 @@ export function setReportCache(c: ReportCache, serialMap: Map<string, string>): 
   for (const [k, v] of serialMap) bySerial.set(k, v);
 }
 
-// Look up by root gateway MAC (Home WiFi ID) — used by network-map geolocation
+// Device MAC → its own USP endpoint ID, from every report row (built once per cache).
+// Not `devices` (one entry per Home WiFi ID): a home's first row can be a Beacon, whose
+// endpoint would send the gateway's USP reads to the Beacon (A8-FB-40-AE-F5-C3: Shed first).
+let eidByMac: { of: ReportCache; map: Map<string, string> } | null = null;
+
 export function lookupUspEndpointId(mac: string): string | null {
   if (!cache) return null;
-  const d = cache.devices.find((d) => d.mac === mac);
-  return d?.uspEndpointId || d?.serialNumber || null;
+  if (eidByMac?.of !== cache) {
+    const map = new Map<string, string>();
+    for (const r of cache.rawRows) {
+      const m = (r['MAC'] ?? '').trim().toUpperCase();
+      const eid = (r['USP end point ID'] ?? r['USP Endpoint ID'] ?? '').trim();
+      if (m && eid) map.set(m, eid);
+    }
+    eidByMac = { of: cache, map };
+  }
+  return eidByMac.map.get(mac.trim().toUpperCase().replace(/:/g, '-')) ?? null;
 }
 
 // Look up by device serial number — covers mesh APs dropped by the MAC dedup

@@ -95,7 +95,7 @@ export async function ensureDeploymentReport(
   for (const row of rows) {
     const mac          = (row['Home WiFi ID'] || row['MAC'] || '').trim();
     const serialNumber = row['Serial Number'] ?? row['Serial'] ?? row['SN'] ?? row['Device Serial'] ?? '';
-    const uspEndpointId = row['USP Endpoint ID'] ?? row['Endpoint ID'] ?? row['USP EID'] ?? '';
+    const uspEndpointId = row['USP end point ID'] ?? row['USP Endpoint ID'] ?? row['Endpoint ID'] ?? row['USP EID'] ?? '';
     if (serialNumber && uspEndpointId) uspSerialMap.set(serialNumber, uspEndpointId);
     if (!mac) continue;
 

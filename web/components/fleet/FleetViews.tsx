@@ -42,7 +42,7 @@ export function FleetViews({ settings, update, onLoading }: {
       <FleetTabs active={tab} badges={shown} onSelect={(t) => update({ tab: t })} />
       <div role="tabpanel">
         {tab === "overview" && <OverviewView data={d} range={range} noisy={noisy} onOpen={(t) => update({ tab: t })} />}
-        {tab === "inventory" && <InventoryView res={d.inventory} hideStale={settings.hideStale} onHideStale={(hideStale) => update({ hideStale })} />}
+        {tab === "inventory" && <InventoryView res={d.inventory} management={d.management} hideStale={settings.hideStale} onHideStale={(hideStale) => update({ hideStale })} />}
         {tab === "stability" && <StabilityView reboots={d.reboots} disconnects={d.disconnects} trend={d.trendStability} range={range} noisy={noisy} />}
         {tab === "rf" && <RfView coverage={d.coverage} noise={d.noise} obss={d.obss} events={d.events} backhaul={d.trendRf} range={range} />}
         {tab === "steering" && <SteeringView res={d.steering} range={range} />}

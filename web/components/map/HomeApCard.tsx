@@ -11,7 +11,9 @@ import {
 } from "@/web/lib/homeApStats";
 import { useMeshCounts } from "@/web/lib/useMeshCounts";
 import { MeshCountStatus } from "./MeshCountStatus";
-import { GatewayMixBar } from "./GatewayMixBar";
+import { GatewayMixBar, ManagementMixBar } from "./GatewayMixBar";
+import { useLiveManagement } from "@/web/lib/useLiveManagement";
+import { MGMT_META, type MgmtKind } from "@/web/lib/managementType";
 import { ApCountChart } from "./ApCountChart";
 
 type Scope = "all" | "online";
@@ -42,20 +44,22 @@ export function HomeApCard({ rawRows, reportAt }: { rawRows: Record<string, stri
   const [kind, setKind] = useState<GatewayKind | null>(null);
   const [bucket, setBucket] = useState<number | null>(null);
   const [measure, setMeasure] = useState<ApMeasure>("configured");
+  const [mgmt, setMgmt] = useState<MgmtKind | null>(null);
+  const live = useLiveManagement();
 
-  const allHomes = useMemo(() => homesFromReport(rawRows), [rawRows]);
+  const allHomes = useMemo(() => homesFromReport(rawRows, live), [rawRows, live]);
   const reportOnline = useMemo(() => allHomes.filter((h) => h.online), [allHomes]);
   const onlineIds = useMemo(() => reportOnline.map((h) => h.homeId), [reportOnline]);
   const mesh = useMeshCounts(onlineIds, reportAt, scope === "online");
-  const live = useMemo(() => withMeshCounts(reportOnline, mesh.counts), [reportOnline, mesh.counts]);
-  const homes = useMemo(() => (scope === "online" ? live.filter((h) => h.online) : allHomes), [scope, live, allHomes]);
-  const wentOffline = live.length - live.filter((h) => h.online).length;
-  const reportOnly = mesh.loading ? 0 : live.filter((h) => h.source === "report").length;
+  const meshHomes = useMemo(() => withMeshCounts(reportOnline, mesh.counts), [reportOnline, mesh.counts]);
+  const homes = useMemo(() => (scope === "online" ? meshHomes.filter((h) => h.online) : allHomes), [scope, meshHomes, allHomes]);
+  const wentOffline = meshHomes.length - meshHomes.filter((h) => h.online).length;
+  const reportOnly = mesh.loading ? 0 : meshHomes.filter((h) => h.source === "report").length;
   const s = useMemo(() => summariseHomes(homes), [homes]);
   const chart = useMemo(() => summariseHomes(homes, measure), [homes, measure]);
   const tableHomes = useMemo(
-    () => homes.filter((h) => (!kind || h.kind === kind) && (bucket == null || bucketOf(apCount(h, measure)) === bucket)),
-    [homes, kind, bucket, measure],
+    () => homes.filter((h) => (!kind || h.kind === kind) && (!mgmt || h.mgmt === mgmt) && (bucket == null || bucketOf(apCount(h, measure)) === bucket)),
+    [homes, kind, mgmt, bucket, measure],
   );
   const loose = useMemo(() => rawRows.filter((r) => !(r["Home WiFi ID"] ?? "").trim()).length, [rawRows]);
 
@@ -63,16 +67,17 @@ export function HomeApCard({ rawRows, reportAt }: { rawRows: Record<string, stri
 
   const filterText = [
     kind && GATEWAY_KIND_META[kind].label,
+    mgmt && MGMT_META[mgmt].label,
     bucket != null && `${bucketLabel(bucket)} ${measure === "online" ? "online " : ""}WiFi device${bucket === 1 ? "" : "s"}`,
   ].filter(Boolean).join(" · ");
 
   return (
     <CortecaCard
       title="WiFi devices per home"
-      info={`Whole deployment report, not the map's filters. A home is a Home WiFi ID; its gateway (primary RG) is the device whose MAC is the Home WiFi ID. All homes: WiFi devices = gateway + Beacons registered in the report; rows with only a MAC (no model, serial, firmware or role) are Corteca stubs and not counted. Gateway online: homes the report lists online, re-counted from Corteca's live mesh (the console's WiFi points); homes whose gateway is offline in the mesh are left out.${loose ? ` ${loose.toLocaleString()} devices with no Home WiFi ID are left out.` : ""}`}
+      info={`Whole deployment report, not the map's filters. A home is a Home WiFi ID; its gateway (primary RG) is the device whose MAC is the Home WiFi ID. All homes: WiFi devices = gateway + Beacons registered in the report; rows with only a MAC (no model, serial, firmware or role) are Corteca stubs and not counted. Managed via: the gateway's Management Type in the report (else its USP endpoint ID, else Corteca's live device list — Home Agent devices report an agent version), or what the home's other devices agree on. Gateway online: homes the report lists online, re-counted from Corteca's live mesh (the console's WiFi points); homes whose gateway is offline in the mesh are left out.${loose ? ` ${loose.toLocaleString()} devices with no Home WiFi ID are left out.` : ""}`}
       actions={
         <SegmentedControl<Scope>
-          label="Homes" value={scope} onChange={(v) => { setScope(v); setKind(null); setBucket(null); }}
+          label="Homes" value={scope} onChange={(v) => { setScope(v); setKind(null); setMgmt(null); setBucket(null); }}
           options={[{ value: "all", label: "All homes" }, { value: "online", label: "Gateway online" }]}
         />
       }
@@ -95,10 +100,22 @@ export function HomeApCard({ rawRows, reportAt }: { rawRows: Record<string, stri
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <section>
-            <h3 className="mb-3 text-sm font-semibold text-neutral-900">Primary gateway (RG)</h3>
-            <GatewayMixBar byKind={s.byKind} total={s.homes} selected={kind} onSelect={setKind} />
-          </section>
+          <div className="space-y-6">
+            <section>
+              <h3 className="mb-3 text-sm font-semibold text-neutral-900">Primary gateway (RG)</h3>
+              <GatewayMixBar byKind={s.byKind} total={s.homes} selected={kind} onSelect={setKind} />
+            </section>
+            <section>
+              <h3 className="mb-1 text-sm font-semibold text-neutral-900">Managed via</h3>
+              <p className="mb-3 text-xs text-neutral-500">
+                {live === undefined ? "Reading Corteca's live device list…" : live === null
+                  ? "Corteca's live device list couldn't be read — the report's labels only."
+                  : "The gateway's management protocol. Homes not reported are offline ones Corteca never labelled."}
+                {s.mgmtMixed > 0 && ` ${s.mgmtMixed} home${s.mgmtMixed === 1 ? " mixes" : "s mix"} both.`}
+              </p>
+              <ManagementMixBar byMgmt={s.byMgmt} total={s.homes} selected={mgmt} onSelect={setMgmt} />
+            </section>
+          </div>
           <section>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-neutral-900">
@@ -119,7 +136,7 @@ export function HomeApCard({ rawRows, reportAt }: { rawRows: Record<string, stri
             {filterText && (
               <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700">
                 {filterText}
-                <button type="button" onClick={() => { setKind(null); setBucket(null); }} className="hover:underline" aria-label="Clear filter">
+                <button type="button" onClick={() => { setKind(null); setMgmt(null); setBucket(null); }} className="hover:underline" aria-label="Clear filter">
                   Clear
                 </button>
               </span>

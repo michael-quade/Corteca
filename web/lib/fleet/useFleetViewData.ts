@@ -5,6 +5,7 @@ import type { AlarmsResponse } from "./alarms";
 import type { AutomationResponse } from "./automation";
 import type { EventsResponse } from "./clusterEvents";
 import type { InventoryResponse } from "./inventory";
+import type { ManagementResponse } from "./management";
 import type { OnboardingResponse } from "./onboarding";
 import type { RankingResponse, RankingType } from "./rankings";
 import type { ReportTrendResponse } from "./reportTrend";
@@ -13,13 +14,13 @@ import { useFleetResource } from "./useFleetData";
 import { useFleetFill } from "./useFleetFill";
 import type { FleetSettings } from "./useFleetSettings";
 
-type Need = "inventory" | RankingType | "steering" | "automation" | "onboarding" | "alarms" | "alarms24h" | "events"
+type Need = "inventory" | "management" | RankingType | "steering" | "automation" | "onboarding" | "alarms" | "alarms24h" | "events"
   | "trendStability" | "trendRf" | "trendOnboarding";
 
 /** What each tab reads. Overview reads the cheap summaries its tiles show (alarms: last 24 h only). */
 const NEEDS: Record<FleetTabId, Need[]> = {
   overview: ["inventory", "reboot", "cloud_disconnection", "coverage", "steering", "alarms24h"],
-  inventory: ["inventory"],
+  inventory: ["inventory", "management"],
   stability: ["reboot", "cloud_disconnection", "trendStability"],
   rf: ["coverage", "noise", "obss", "events", "trendRf"],
   steering: ["steering"],
@@ -41,6 +42,7 @@ export function useFleetViewData(settings: FleetSettings) {
 
   return {
     inventory: useFleetResource<InventoryResponse>(url("inventory", "/api/fleet/inventory")),
+    management: useFleetResource<ManagementResponse>(url("management", "/api/fleet/management")),
     reboots: useFleetResource<RankingResponse>(rank("reboot")),
     disconnects: useFleetResource<RankingResponse>(rank("cloud_disconnection")),
     coverage: useFleetResource<RankingResponse>(rank("coverage")),
