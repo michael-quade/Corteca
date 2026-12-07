@@ -9,8 +9,10 @@ import type { ClientFilters, Selection } from "@/web/lib/topologySelection";
 import { useEvents } from "@/web/components/events/EventsContext";
 import { useAirtimeSamples } from "@/web/lib/useAirtimeSamples";
 import { NetworkSummaryBody } from "./NetworkSummaryBody";
+import { QoeHeadline, QoeSummary } from "./QoeSummary";
+import { SummaryFoldCard } from "./SummaryFoldCard";
 import { PANEL_GAP } from "./useDetailPanel";
-import { SUMMARY_ROW_H, SUMMARY_W, type SummaryDrawerState } from "./useSummaryDrawer";
+import { QOE_ROW_H, SUMMARY_ROW_H, SUMMARY_STACK_GAP, SUMMARY_W, type SummaryDrawerState } from "./useSummaryDrawer";
 
 // Room left for the minimap (bottom right) under the open drawer while nothing is selected.
 const MINIMAP_ROOM = 175;
@@ -22,9 +24,10 @@ const SummaryIcon = () => (
 );
 
 /**
- * Network summary, top right of the diagram under the toolbar (see useSummaryDrawer for when it
- * opens and folds). Folded it is a one-line row; with a detail panel open the row takes the
- * panel's width and the panel sits below it.
+ * Network summary and, below it, the Home QoE drawer, top right of the diagram under the toolbar
+ * (see useSummaryDrawer for when each opens and folds). Folded, the summary is a one-line row and
+ * the QoE drawer a row with the score; with a detail panel open the rows take the panel's width
+ * and the panel sits below them.
  */
 export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFiltersChange, onSelect }: {
   network: McpNetwork;
@@ -52,45 +55,31 @@ export function NetworkSummaryDrawer({ network, state, panelWidth, filters, onFi
     clientHistory: clientHistory ?? { status: "error", members: null },
     now: now ?? Date.now(),
   }), [network, load, items, now, airtime, clientHistory]);
-  const { open, overPanel, toggle } = state;
+  const { open, overPanel } = state;
   const width = panelWidth ?? SUMMARY_W;
   const maxHeight = open
     ? `calc(100% - ${2 * PANEL_GAP + (panelWidth == null ? MINIMAP_ROOM : 0)}px)`
     : undefined;
-  const line = `${qoe.overall != null ? `QoE ${qoe.progress.waiting.length ? "…" : qoe.overall} · ` : ""}${summary.aps.total} AP${summary.aps.total === 1 ? "" : "s"} · ${summary.clients.total} client${summary.clients.total === 1 ? "" : "s"}`;
+  const line = `${summary.aps.total} AP${summary.aps.total === 1 ? "" : "s"} · ${summary.clients.total} client${summary.clients.total === 1 ? "" : "s"}`;
 
   return (
-    <section
-      aria-label="Network summary"
-      style={{ top: PANEL_GAP, right: PANEL_GAP, width, maxHeight }}
-      className={cn(
-        "absolute flex max-w-[calc(100%-1.5rem)] flex-col rounded-xl border border-neutral-200 bg-white shadow-lg",
-        overPanel ? "z-[15]" : "z-10"
-      )}
+    <div
+      style={{ top: PANEL_GAP, right: PANEL_GAP, width, maxHeight, gap: SUMMARY_STACK_GAP }}
+      className={cn("absolute flex max-w-[calc(100%-1.5rem)] flex-col", overPanel ? "z-[15]" : "z-10")}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={toggle}
-        title={open ? "Minimise the network summary" : "Show the network summary"}
-        style={{ minHeight: SUMMARY_ROW_H }}
-        className={cn("flex w-full flex-shrink-0 items-center gap-2 rounded-xl px-3.5 text-left hover:bg-neutral-50", open && "rounded-b-none")}
+      <SummaryFoldCard
+        label="Network summary" open={state.summary.open} onToggle={state.summary.toggle} rowHeight={SUMMARY_ROW_H}
+        row={<>
+          <SummaryIcon />
+          <span className="text-sm font-semibold text-neutral-900">Network summary</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-neutral-500">{!state.summary.open && `· ${line}`}</span>
+        </>}
       >
-        <SummaryIcon />
-        <span className="text-sm font-semibold text-neutral-900">Network summary</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-neutral-500">{!open && `· ${line}`}</span>
-        <svg
-          className={cn("h-4 w-4 flex-shrink-0 text-neutral-500 transition-transform", !open && "-rotate-90")}
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      {open && (
-        <div className="min-h-0 overflow-y-auto">
-          <NetworkSummaryBody summary={summary} qoe={qoe} onSelect={onSelect} capturedAt={network.capturedAt} apMacs={network.aps.map((a) => a.mac)} filters={filters} onFiltersChange={onFiltersChange} />
-        </div>
-      )}
-    </section>
+        <NetworkSummaryBody summary={summary} capturedAt={network.capturedAt} apMacs={network.aps.map((a) => a.mac)} filters={filters} onFiltersChange={onFiltersChange} />
+      </SummaryFoldCard>
+      <SummaryFoldCard label="Home QoE" open={state.qoe.open} onToggle={state.qoe.toggle} rowHeight={QOE_ROW_H} row={<QoeHeadline qoe={qoe} />}>
+        <div className="px-3.5 pb-3.5 pt-1"><QoeSummary qoe={qoe} onSelect={onSelect} /></div>
+      </SummaryFoldCard>
+    </div>
   );
 }

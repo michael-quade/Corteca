@@ -3,13 +3,21 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Selection } from "@/web/lib/topologySelection";
 
-/** Network summary drawer width while nothing is selected. */
+/** Network summary / Home QoE drawer width while nothing is selected. */
 export const SUMMARY_W = 300;
-/** Height of its one-line folded row (the detail panel opens below it). */
+/** Height of the Network summary's one-line folded row. */
 export const SUMMARY_ROW_H = 38;
+/** Height of the Home QoE drawer's folded row (score ring + a line about it). */
+export const QOE_ROW_H = 50;
+/** Gap between the two drawers (and above the detail panel). */
+export const SUMMARY_STACK_GAP = 8;
+/** Both folded rows stacked: the detail panel opens below them. */
+export const SUMMARY_STACK_H = SUMMARY_ROW_H + SUMMARY_STACK_GAP + QOE_ROW_H;
 
-export interface SummaryDrawerState {
-  /** Drawn open (otherwise the one-line row). */
+const QOE_KEY = "corteca.qoeDrawer.v1";
+
+export interface FoldState {
+  /** Drawn open (otherwise its folded row). */
   open: boolean;
   /** Open over the detail panel (the user clicked the row while something is selected). */
   overPanel: boolean;
@@ -17,20 +25,37 @@ export interface SummaryDrawerState {
   toggle: () => void;
 }
 
+export interface SummaryDrawerState {
+  summary: FoldState;
+  qoe: FoldState;
+  /** Either drawer is open. */
+  open: boolean;
+  /** Either drawer is open over the detail panel. */
+  overPanel: boolean;
+}
+
+function readQoeOpen(): boolean {
+  try { return typeof window !== "undefined" && window.localStorage.getItem(QOE_KEY) === "open"; } catch { return false; }
+}
+
 /**
- * The Network summary drawer, top right of the diagram. Open when a network opens; selecting
- * something folds it to its row with the detail panel below, and closing the panel opens it
- * again — unless the user folded it themselves with nothing selected. With a panel open, the
- * row opens the summary over the panel until the selection changes or the arrow folds it.
- * `onUserToggle` runs when the user opens / folds it with nothing selected (the diagram refits).
+ * The Network summary and Home QoE drawers, stacked top right of the diagram. The summary is open
+ * when a network opens; the QoE drawer starts folded (its row shows the score) and remembers being
+ * opened (localStorage). Selecting something folds both to their rows with the detail panel below;
+ * closing the panel restores them — unless the user folded the summary themselves with nothing
+ * selected. With a panel open, a row opens that drawer over the panel until the selection changes
+ * or the arrow folds it. `onUserToggle` runs when the user opens / folds one with nothing
+ * selected (the diagram refits).
  */
 export function useSummaryDrawer(selection: Selection | null, onUserToggle: () => void): SummaryDrawerState {
   const [userFolded, setUserFolded] = useState(false);
+  const [qoeOpen, setQoeOpen] = useState(readQoeOpen);
   const [peek, setPeek] = useState(false);
+  const [qoePeek, setQoePeek] = useState(false);
   const selKey = selection ? `${selection.kind}:${selection.id}` : null;
 
-  // Another selection (or none) folds a summary opened over the panel.
-  useEffect(() => { setPeek(false); }, [selKey]);
+  // Another selection (or none) folds a drawer opened over the panel.
+  useEffect(() => { setPeek(false); setQoePeek(false); }, [selKey]);
 
   const toggle = useCallback(() => {
     if (selKey) { setPeek((p) => !p); return; }
@@ -38,6 +63,16 @@ export function useSummaryDrawer(selection: Selection | null, onUserToggle: () =
     onUserToggle();
   }, [selKey, onUserToggle]);
 
-  const open = selKey ? peek : !userFolded;
-  return { open, overPanel: !!selKey && peek, toggle };
+  const toggleQoe = useCallback(() => {
+    if (selKey) { setQoePeek((p) => !p); return; }
+    setQoeOpen((o) => {
+      try { window.localStorage.setItem(QOE_KEY, o ? "folded" : "open"); } catch { /* private mode */ }
+      return !o;
+    });
+    onUserToggle();
+  }, [selKey, onUserToggle]);
+
+  const summary = { open: selKey ? peek : !userFolded, overPanel: !!selKey && peek, toggle };
+  const qoe = { open: selKey ? qoePeek : qoeOpen, overPanel: !!selKey && qoePeek, toggle: toggleQoe };
+  return { summary, qoe, open: summary.open || qoe.open, overPanel: summary.overPanel || qoe.overPanel };
 }

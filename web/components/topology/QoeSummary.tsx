@@ -13,10 +13,10 @@ const TONE_BAR = { good: "bg-emerald-500", fair: "bg-yellow-500", poor: "bg-red-
 const R = 21, C = 2 * Math.PI * R;
 
 /** The score ring; while inputs are still arriving, a spinning arc and no number. */
-function Ring({ score, calculating }: { score: number | null; calculating: boolean }) {
+export function QoeRing({ score, calculating, size = 52 }: { score: number | null; calculating: boolean; size?: number }) {
   const filled = score == null || calculating ? 0 : (C * score) / 100;
   return (
-    <svg width="52" height="52" viewBox="0 0 52 52" className="flex-shrink-0" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 52 52" className="flex-shrink-0" aria-hidden>
       <circle cx="26" cy="26" r={R} fill="none" strokeWidth="6" className="stroke-neutral-100" />
       {calculating ? (
         <g className="origin-center animate-spin [animation-duration:1.1s] [transform-box:fill-box]">
@@ -53,45 +53,57 @@ function DimensionBar({ d, label, indent }: { d: QoeDimension; label: string; in
 }
 
 /**
- * Home QoE score (preview) at the top of the Network summary: total, one bar per dimension,
- * the biggest losses (click = select the device / link) and what wasn't measured. While events,
- * the WAN read or the airtime reads are still arriving, the ring spins with a progress bar.
+ * The Home QoE drawer's row (folded and open): score ring, title and one line about the score —
+ * while events, the WAN read or the airtime reads are still arriving, the ring spins and the
+ * line says what it is waiting for, over a progress bar.
  */
-export function QoeSummary({ qoe, onSelect }: { qoe: QoeScore; onSelect: (s: Selection) => void }) {
-  const [details, setDetails] = useState(false);
+export function QoeHeadline({ qoe }: { qoe: QoeScore }) {
   const { done, total, waiting } = qoe.progress;
   const calculating = waiting.length > 0;
   const weakest = qoe.dimensions.find((d) => d.id === qoe.weakest);
+  return (
+    <>
+      <QoeRing score={qoe.overall} calculating={calculating} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span className="text-sm font-semibold text-neutral-900">Home QoE</span>
+          <span className="rounded-full bg-neutral-100 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-neutral-600">Preview</span>
+        </span>
+        {calculating ? (
+          <span className="block space-y-0.5" role="status" aria-live="polite">
+            <span className="block truncate text-xs text-neutral-500">Calculating · {waiting.join(", ")}</span>
+            <span
+              className="block h-1 overflow-hidden rounded-full bg-neutral-100"
+              role="progressbar" aria-label="Home QoE inputs read" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
+            >
+              <span className="block h-full rounded-full bg-blue-600 transition-[width] duration-500" style={{ width: `${(100 * done) / total}%` }} />
+            </span>
+          </span>
+        ) : (
+          <span className="block truncate text-xs text-neutral-500">
+            {qoe.overall == null ? "Not enough data yet"
+              : weakest ? `Weakest: ${weakest.label.toLowerCase()} at ${weakest.score}`
+              : "All dimensions measured"}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+/**
+ * The open Home QoE drawer: one bar per dimension, the biggest losses (click = select the device /
+ * link), notes, what wasn't measured, and every metric on request.
+ */
+export function QoeSummary({ qoe, onSelect }: { qoe: QoeScore; onSelect: (s: Selection) => void }) {
+  const [details, setDetails] = useState(false);
+  const calculating = qoe.progress.waiting.length > 0;
 
   return (
-    <div className="space-y-3 border-t border-neutral-100 pt-3">
-      <div className="flex items-center gap-3">
-        <Ring score={qoe.overall} calculating={calculating} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="text-sm font-semibold text-neutral-900">Home QoE</span>
-            <span className="rounded-full bg-neutral-100 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-neutral-600">Preview</span>
-            <QoeInfo qoe={qoe} />
-          </div>
-          {calculating ? (
-            <div className="space-y-1" role="status" aria-live="polite">
-              <p className="truncate text-xs text-neutral-500">Calculating · {waiting.join(", ")}</p>
-              <div
-                className="h-1 overflow-hidden rounded-full bg-neutral-100"
-                role="progressbar" aria-label="Home QoE inputs read" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
-              >
-                <div className="h-full rounded-full bg-blue-600 transition-[width] duration-500" style={{ width: `${(100 * done) / total}%` }} />
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-neutral-500">
-              {qoe.overall == null ? "Not enough data yet"
-                : weakest ? `Weighted average · weakest: ${weakest.label.toLowerCase()} at ${weakest.score}`
-                : "Weighted average"}
-            </p>
-          )}
-        </div>
-      </div>
+    <div className="space-y-3">
+      <p className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+        Weighted average of the dimensions below <QoeInfo qoe={qoe} />
+      </p>
 
       <ul className="space-y-1.5">
         {qoe.dimensions.map((d, i) => {

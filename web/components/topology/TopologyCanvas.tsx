@@ -21,7 +21,7 @@ import { useCanvasFit } from "./useDrawerFit";
 import { TopologyToolbar } from "./TopologyToolbar";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 import { NetworkSummaryDrawer } from "./NetworkSummaryDrawer";
-import { SUMMARY_ROW_H, SUMMARY_W, useSummaryDrawer } from "./useSummaryDrawer";
+import { SUMMARY_STACK_GAP, SUMMARY_STACK_H, SUMMARY_W, useSummaryDrawer } from "./useSummaryDrawer";
 import { TopologyUiContext, type TopologyUi } from "./TopologyContext";
 import { useCanvasKeyboard } from "./useCanvasKeyboard";
 import { CanvasOverlayContext, useCanvasOverlayState } from "./CanvasOverlay";
@@ -63,7 +63,7 @@ function Canvas(props: TopologyCanvasProps) {
   const lastLayoutMode = useRef(layout);
   // Fits keep clear of an open events drawer; a view the user moved survives later data.
   const forgetRestore = useCallback(() => { restoreView.current = null; }, []);
-  // Network summary, top right: open until something is selected (then a row over the detail panel).
+  // Network summary + Home QoE drawers, top right (rows over the detail panel while something is selected).
   const summaryToggled = useRef(() => {});
   const onSummaryToggle = useCallback(() => summaryToggled.current(), []);
   const summary = useSummaryDrawer(selection, onSummaryToggle);
@@ -269,7 +269,7 @@ function Canvas(props: TopologyCanvasProps) {
           {selection && (
             <NodeDetailPanel
               network={network} selection={selection} onSelect={onSelect} onClose={() => onSelect(null)} panel={panel}
-              top={PANEL_GAP + SUMMARY_ROW_H + 8}
+              top={PANEL_GAP + SUMMARY_STACK_H + SUMMARY_STACK_GAP}
             />
           )}
           {/* Under an expanded panel / events view (z-20), over the detail panel when opened from its row. */}
