@@ -21,7 +21,7 @@ import { useCanvasFit } from "./useDrawerFit";
 import { TopologyToolbar } from "./TopologyToolbar";
 import { NodeDetailPanel } from "./NodeDetailPanel";
 import { NetworkSummaryDrawer } from "./NetworkSummaryDrawer";
-import { SUMMARY_STACK_GAP, SUMMARY_STACK_H, SUMMARY_W, useSummaryDrawer } from "./useSummaryDrawer";
+import { SUMMARY_STACK_GAP, SUMMARY_STACK_H, useSummaryDrawer } from "./useSummaryDrawer";
 import { TopologyUiContext, type TopologyUi } from "./TopologyContext";
 import { useCanvasKeyboard } from "./useCanvasKeyboard";
 import { CanvasOverlayContext, useCanvasOverlayState } from "./CanvasOverlay";
@@ -67,9 +67,9 @@ function Canvas(props: TopologyCanvasProps) {
   const summaryToggled = useRef(() => {});
   const onSummaryToggle = useCallback(() => summaryToggled.current(), []);
   const summary = useSummaryDrawer(selection, onSummaryToggle);
-  const summaryClear = !selection && summary.open ? PANEL_GAP + SUMMARY_W : null;
+  const summaryClear = !selection && summary.open ? PANEL_GAP + summary.width : null;
   const { options: fitOptions, fitRef, userMoved } = useCanvasFit(flowRef, nodes != null, forgetRestore, summaryClear);
-  // Opening / folding the summary by hand refits beside it (like the events drawers).
+  // Opening / folding / resizing the drawers by hand refits beside them (like the events drawers).
   summaryToggled.current = () => requestAnimationFrame(() => fitRef.current(400));
   const lastNetwork = useRef<McpNetwork | null>(null);
   const selectionRef = useRef(selection);
@@ -250,7 +250,7 @@ function Canvas(props: TopologyCanvasProps) {
                   zoomable
                   // MiniMap sets fill inline, so a Tailwind class can't override it.
                   nodeColor={(n) => (n.type === "ap" ? "rgb(99 102 241)" : "rgb(212 212 212)")}
-                  className="!rounded-lg !border !border-neutral-200"
+                  className="!rounded-lg !border !border-neutral-200" style={summaryClear ? { marginRight: summaryClear + PANEL_GAP } : undefined}
                 />
               )}
               {/* Full height, so the events drawer under the legend can fill the rest of the left side. */}
@@ -277,7 +277,7 @@ function Canvas(props: TopologyCanvasProps) {
             <NetworkSummaryDrawer
               network={network}
               state={summary}
-              panelWidth={selection ? panel.width : null}
+              panel={panel}
               filters={filters}
               onFiltersChange={onFiltersChange} onSelect={onSelect}
             />

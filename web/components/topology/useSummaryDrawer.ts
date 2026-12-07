@@ -15,6 +15,7 @@ export const SUMMARY_STACK_GAP = 8;
 export const SUMMARY_STACK_H = SUMMARY_ROW_H + SUMMARY_STACK_GAP + QOE_ROW_H;
 
 const QOE_KEY = "corteca.qoeDrawer.v1";
+const WIDTH_KEY = "corteca.summaryDrawer.v1";
 
 export interface FoldState {
   /** Drawn open (otherwise its folded row). */
@@ -32,6 +33,19 @@ export interface SummaryDrawerState {
   open: boolean;
   /** Either drawer is open over the detail panel. */
   overPanel: boolean;
+  /** Something is selected (the drawers then take the detail panel's width). */
+  selected: boolean;
+  /** Their width while nothing is selected (resizable, remembered; at least SUMMARY_W). */
+  width: number;
+  setWidth: (w: number) => void;
+}
+
+function readWidth(): number {
+  try {
+    const v = Number(JSON.parse(window.localStorage.getItem(WIDTH_KEY) ?? "null")?.width);
+    if (v >= SUMMARY_W) return v;
+  } catch { /* no storage */ }
+  return SUMMARY_W;
 }
 
 function readQoeOpen(): boolean {
@@ -44,15 +58,24 @@ function readQoeOpen(): boolean {
  * opened (localStorage). Selecting something folds both to their rows with the detail panel below;
  * closing the panel restores them — unless the user folded the summary themselves with nothing
  * selected. With a panel open, a row opens that drawer over the panel until the selection changes
- * or the arrow folds it. `onUserToggle` runs when the user opens / folds one with nothing
- * selected (the diagram refits).
+ * or the arrow folds it. Their width is resizable (remembered). `onUserToggle` runs when the user opens / folds one with nothing
+ * selected, or resizes them (the diagram refits).
  */
 export function useSummaryDrawer(selection: Selection | null, onUserToggle: () => void): SummaryDrawerState {
   const [userFolded, setUserFolded] = useState(false);
   const [qoeOpen, setQoeOpen] = useState(readQoeOpen);
+  const [width, setStoredWidth] = useState(SUMMARY_W);
   const [peek, setPeek] = useState(false);
   const [qoePeek, setQoePeek] = useState(false);
   const selKey = selection ? `${selection.kind}:${selection.id}` : null;
+
+  useEffect(() => { setStoredWidth(readWidth()); }, []);
+  const setWidth = useCallback((w: number) => {
+    const v = Math.max(SUMMARY_W, Math.round(w));
+    setStoredWidth(v);
+    try { window.localStorage.setItem(WIDTH_KEY, JSON.stringify({ width: v })); } catch { /* no storage */ }
+    onUserToggle();
+  }, [onUserToggle]);
 
   // Another selection (or none) folds a drawer opened over the panel.
   useEffect(() => { setPeek(false); setQoePeek(false); }, [selKey]);
@@ -74,5 +97,5 @@ export function useSummaryDrawer(selection: Selection | null, onUserToggle: () =
 
   const summary = { open: selKey ? peek : !userFolded, overPanel: !!selKey && peek, toggle };
   const qoe = { open: selKey ? qoePeek : qoeOpen, overPanel: !!selKey && qoePeek, toggle: toggleQoe };
-  return { summary, qoe, open: summary.open || qoe.open, overPanel: summary.overPanel || qoe.overPanel };
+  return { summary, qoe, open: summary.open || qoe.open, overPanel: summary.overPanel || qoe.overPanel, selected: !!selKey, width, setWidth };
 }

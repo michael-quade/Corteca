@@ -68,6 +68,7 @@ export function QoeHeadline({ qoe }: { qoe: QoeScore }) {
         <span className="flex items-center gap-1.5">
           <span className="text-sm font-semibold text-neutral-900">Home QoE</span>
           <span className="rounded-full bg-neutral-100 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-neutral-600">Preview</span>
+          <span className="pointer-events-auto flex"><QoeInfo qoe={qoe} /></span>
         </span>
         {calculating ? (
           <span className="block space-y-0.5" role="status" aria-live="polite">
@@ -101,10 +102,6 @@ export function QoeSummary({ qoe, onSelect }: { qoe: QoeScore; onSelect: (s: Sel
 
   return (
     <div className="space-y-3">
-      <p className="flex items-center gap-1.5 text-[11px] text-neutral-500">
-        Weighted average of the dimensions below <QoeInfo qoe={qoe} />
-      </p>
-
       <ul className="space-y-1.5">
         {qoe.dimensions.map((d, i) => {
           // A split dimension shows its group once, then indented "7 days" / "30 days" rows.
