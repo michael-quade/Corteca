@@ -9,6 +9,7 @@ import type { ClientFilters } from "@/web/lib/topologySelection";
 import { HomeManagement } from "./ManagementLabel";
 import { FirmwareLoad, ReleaseName } from "./SoftwareRelease";
 import { useNetworkSoftware } from "@/web/lib/useNetworkSoftware";
+import { differentSoftware, type DeviceSoftware } from "@/web/lib/networkSoftware";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -52,7 +53,7 @@ function capturedLabel(iso: string): string {
 export function NetworkSummaryBody({ summary, capturedAt, apMacs, filters, onFiltersChange }: {
   summary: NetworkSummary;
   capturedAt: string | null;
-  /** The mesh's APs, to say whether they all run the gateway's load. */
+  /** The mesh's APs, to say whether they all run the gateway's SW release. */
   apMacs: string[];
   filters: ClientFilters;
   onFiltersChange: (f: ClientFilters) => void;
@@ -66,8 +67,8 @@ export function NetworkSummaryBody({ summary, capturedAt, apMacs, filters, onFil
   const offline = aps.total - aps.online;
   const software = useNetworkSoftware(gateway?.mac, capturedAt);
   const gwSw = gateway ? software?.devices[gateway.mac] : undefined;
-  const apLoads = apMacs.map((m) => software?.devices[m]?.load).filter(Boolean);
-  const otherLoads = gwSw ? apLoads.filter((l) => l !== gwSw.load).length : 0;
+  const apSw = apMacs.map((m) => software?.devices[m]).filter((sw): sw is DeviceSoftware => !!sw);
+  const otherReleases = gwSw ? apSw.filter((sw) => differentSoftware(sw, gwSw)).length : 0;
 
   return (
     <div className="space-y-3 px-3.5 pb-3.5 pt-1">
@@ -91,9 +92,9 @@ export function NetworkSummaryBody({ summary, capturedAt, apMacs, filters, onFil
             {gwSw ? <ReleaseName sw={gwSw} /> : (
               <span className="text-xs font-normal text-neutral-500">{software === undefined ? "…" : "Couldn't read the load"}</span>
             )}
-            {otherLoads > 0 && (
+            {otherReleases > 0 && (
               <span className="block text-[11px] font-normal text-amber-700">
-                {otherLoads} of {apLoads.length} APs on another load — see each AP
+                {otherReleases} of {apSw.length} APs on another SW release — see each AP
               </span>
             )}
           </Row>

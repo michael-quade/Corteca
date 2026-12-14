@@ -22,3 +22,13 @@ export interface NetworkSoftwareResponse {
   /** By device MAC (AA-BB-…). */
   devices: Record<string, DeviceSoftware>;
 }
+
+/**
+ * Whether two devices run different software. Different Beacon models have different loads
+ * for the same release (Beacon 6 and Beacon 2 both on BBDR2601zr), so the SW matrix release
+ * decides; only when the matrix doesn't list one of the loads are the loads compared.
+ */
+export function differentSoftware(a: DeviceSoftware, b: DeviceSoftware): boolean {
+  if (a.release && b.release) return a.release !== b.release;
+  return a.load !== b.load;
+}
