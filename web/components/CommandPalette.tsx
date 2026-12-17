@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/web/lib/utils";
 import { fetchWithAuth } from "@/web/lib/fetchWithAuth";
-import { NAV_ITEMS } from "@/web/lib/navItems";
+import { visibleNavItems } from "@/web/lib/navItems";
+import { useIsPhone } from "@/web/lib/useIsPhone";
 import { useAuth } from "@/web/contexts/AuthContext";
 import type { Subscriber } from "@/web/lib/corteca/types";
 import { subscriberKey, subscriberName } from "@/web/lib/subscriberSearch";
@@ -29,6 +30,7 @@ export function CommandPalette() {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const phone = useIsPhone();
   const [query, setQuery] = useState("");
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [searching, setSearching] = useState(false);
@@ -88,9 +90,10 @@ export function CommandPalette() {
 
   const matchingPages = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return NAV_ITEMS;
-    return NAV_ITEMS.filter((item) => item.title.toLowerCase().includes(term));
-  }, [query]);
+    const items = visibleNavItems(phone);
+    if (!term) return items;
+    return items.filter((item) => item.title.toLowerCase().includes(term));
+  }, [query, phone]);
 
   function goToPage(href: string) {
     setOpen(false);

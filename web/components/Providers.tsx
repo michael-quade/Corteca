@@ -10,8 +10,28 @@ import { ApiLogPanel } from "@/web/components/ApiLogPanel";
 import { ToastStack } from "@/web/components/ToastStack";
 import { CommandPalette } from "@/web/components/CommandPalette";
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useIsPhone } from "@/web/lib/useIsPhone";
+
+
+/** The Birth Cert flow fills the screen like an app: no navbar, ⌘K or API log (sign-in still applies). */
+const isAppScreen = (path: string) => path === "/install" || path.startsWith("/install/");
 
 export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? "";
+  const phone = useIsPhone();
+  if (isAppScreen(pathname)) {
+    return (
+      <AuthProvider>
+        <ApiLogProvider>
+          <ApiStatsProvider>
+            <ReloginModal />
+            {children}
+          </ApiStatsProvider>
+        </ApiLogProvider>
+      </AuthProvider>
+    );
+  }
   return (
     <AuthProvider>
       <ApiLogProvider>
@@ -21,7 +41,7 @@ export function Providers({ children }: { children: ReactNode }) {
             <ReloginModal />
             <CommandPalette />
             {children}
-            <ApiLogPanel />
+            {!phone && <ApiLogPanel />}
             <ToastStack />
           </ToastProvider>
         </ApiStatsProvider>

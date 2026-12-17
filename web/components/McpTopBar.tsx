@@ -24,7 +24,7 @@ function capturedLabel(iso: string): string {
 }
 
 /** One slim row: back link, title, subscriber search, and the current network chip. */
-export function McpTopBar({ subscriber, networkId, capturedAt, onSelectSubscriber, onRefresh, refreshing, onAiAnalysis, aiRunning, onEvents, eventsToday }: McpTopBarProps) {
+export function McpTopBar({ subscriber, networkId, capturedAt, onSelectSubscriber, onRefresh, refreshing, onAiAnalysis, aiRunning, onEvents, eventsToday, onBirthCert }: McpTopBarProps) {
   const online = subscriber?.home_wifis?.[0]?.status?.online;
   // Re-render every 30 s so "(3 min ago)" keeps counting.
   const [, tick] = useState(0);
@@ -90,6 +90,19 @@ export function McpTopBar({ subscriber, networkId, capturedAt, onSelectSubscribe
               </svg>
               Events
               {!!eventsToday && <span className="rounded-full bg-red-50 px-1.5 text-[11px] text-red-700">{eventsToday} in 24 h</span>}
+            </button>
+          )}
+          {onBirthCert && (
+            <button
+              type="button"
+              onClick={onBirthCert}
+              title="Birth Cert: create this home's installation certificate, or run a check-up of device placement and coverage"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5" />
+              </svg>
+              Birth Cert
             </button>
           )}
           {onRefresh && (

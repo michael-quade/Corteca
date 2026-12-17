@@ -15,4 +15,6 @@ export interface McpTopBarProps {
   onEvents?: () => void;
   /** Events in the last 24 h, shown as a red count on the button. */
   eventsToday?: number;
+  /** Open Birth Cert (installation certificate / check-up) for this network. */
+  onBirthCert?: () => void;
 }

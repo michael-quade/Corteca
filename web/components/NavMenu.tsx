@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
 import { cn } from "@/web/lib/utils";
-import { NAV_ITEMS } from "@/web/lib/navItems";
+import { visibleNavItems } from "@/web/lib/navItems";
+import { useIsPhone } from "@/web/lib/useIsPhone";
 
 function MenuIcon() {
   return (
@@ -20,6 +21,7 @@ function MenuIcon() {
 export function NavMenu() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const phone = useIsPhone();
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -48,7 +50,7 @@ export function NavMenu() {
           )}
         >
           <nav className="flex max-h-[70vh] flex-col gap-0.5 overflow-auto">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems(phone).map((item) => {
               const active = pathname === item.href;
               return (
                 <Link

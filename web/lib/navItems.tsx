@@ -1,3 +1,5 @@
+import { isPhonePage } from "./phoneAccess";
+
 // Canonical list of every top-level page — the single source of truth
 // consumed by the dashboard grid, the full nav menu, and the command palette.
 
@@ -129,11 +131,30 @@ function DashboardIcon() {
   );
 }
 
+function CertificateIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+      <path d="M14 3v5h5M8.5 13h7M8.5 17h4" />
+    </svg>
+  );
+}
+
 export interface NavItem {
   title: string;
   description: string;
   icon: React.ReactNode;
   href: string;
+  /** Offered on one kind of device only: Birth Cert on phones (computers start it from the MCP
+   *  visualizer), the certificate list on computers (phones reach it from Birth Cert). */
+  device?: "phone" | "desktop";
+}
+
+/** The pages to offer in the menu, on the dashboard and in ⌘K (phones: see phoneAccess.ts). */
+export function visibleNavItems(phone: boolean): NavItem[] {
+  return phone
+    ? NAV_ITEMS.filter((i) => isPhonePage(i.href) && i.device !== "desktop")
+    : NAV_ITEMS.filter((i) => i.device !== "phone");
 }
 
 /** Every top-level page in the app, in a sensible browsing order. */
@@ -191,6 +212,20 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Fleet-wide health: WiFi points online / offline, reboots, cloud disconnections, coverage, noise and congestion across every network.",
     icon: <FleetMetricsIcon />,
     href: "/fleet-metrics",
+  },
+  {
+    title: "Installation certificates",
+    description: "Birth Cert records of each install (photos, floor plans, room-by-room WiFi walk test, customer signature) and their check-ups.",
+    icon: <CertificateIcon />,
+    href: "/certificates",
+    device: "desktop",
+  },
+  {
+    title: "Birth Cert",
+    description: "Create a home's installation certificate, or run a check-up of device placement and coverage against it.",
+    icon: <CertificateIcon />,
+    href: "/install",
+    device: "phone",
   },
   {
     title: "Network Alarms",

@@ -7,6 +7,7 @@ import { SUMMARY_BANDS, type NetworkSummary } from "@/web/lib/networkSummary";
 import type { Band } from "@/web/lib/topologyFlow";
 import type { ClientFilters } from "@/web/lib/topologySelection";
 import { HomeManagement } from "./ManagementLabel";
+import { NetworkCertificate } from "@/web/components/birthcert/operator/NetworkCertificate";
 import { FirmwareLoad, ReleaseName } from "./SoftwareRelease";
 import { useNetworkSoftware } from "@/web/lib/useNetworkSoftware";
 import { differentSoftware, type DeviceSoftware } from "@/web/lib/networkSoftware";
@@ -100,6 +101,7 @@ export function NetworkSummaryBody({ summary, capturedAt, apMacs, filters, onFil
           </Row>
         )}
         {gateway && <Row label="Managed via"><HomeManagement gatewayMac={gateway.mac} /></Row>}
+        {gateway && <NetworkCertificate gatewayMac={gateway.mac} />}
         <Row label="Access points">
           <span className="tabular-nums">{aps.total}</span>
           <span className={cn("ml-1 text-xs font-normal", offline ? "text-amber-700" : "text-neutral-500")}>

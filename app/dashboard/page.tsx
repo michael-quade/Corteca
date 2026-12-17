@@ -5,12 +5,25 @@ import { useAuth } from "@/web/contexts/AuthContext";
 import { LandingCard } from "@/web/components/landing/LandingCard";
 import { FeaturedCard } from "@/web/components/landing/FeaturedCard";
 import { OtherAppsSelect } from "@/web/components/landing/OtherAppsSelect";
-import { NAV_ITEMS, DASHBOARD_CARD_HREFS, DASHBOARD_FEATURED_HREF } from "@/web/lib/navItems";
+import { NAV_ITEMS, DASHBOARD_CARD_HREFS, DASHBOARD_FEATURED_HREF, visibleNavItems, type NavItem } from "@/web/lib/navItems";
+import { useIsPhone } from "@/web/lib/useIsPhone";
 
-const CARDS = DASHBOARD_CARD_HREFS.map((href) => NAV_ITEMS.find((i) => i.href === href)!).filter(Boolean);
 const FEATURED = NAV_ITEMS.find((i) => i.href === DASHBOARD_FEATURED_HREF);
-// Everything else (except the dashboard itself) goes in the "Other applications" picker.
-const OTHER = NAV_ITEMS.filter((i) => i.href !== "/dashboard" && i.href !== DASHBOARD_FEATURED_HREF && !DASHBOARD_CARD_HREFS.includes(i.href));
+
+/**
+ * Wide tiles and the "Other applications" picker. On a phone (the home-screen app) just two equal
+ * choices, the network visualizer and Birth Cert, with no featured tile.
+ */
+function tiles(phone: boolean): { cards: NavItem[]; other: NavItem[]; featured: NavItem | undefined } {
+  if (phone) return { cards: visibleNavItems(true).filter((i) => i.href !== "/dashboard"), other: [], featured: undefined };
+  const items = visibleNavItems(false).filter((i) => i.href !== "/dashboard" && i.href !== DASHBOARD_FEATURED_HREF);
+  return {
+    featured: FEATURED,
+    cards: DASHBOARD_CARD_HREFS.map((href) => items.find((i) => i.href === href)).filter((i): i is NavItem => !!i),
+    // Everything else goes in the "Other applications" picker.
+    other: items.filter((i) => !DASHBOARD_CARD_HREFS.includes(i.href)),
+  };
+}
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -28,6 +41,7 @@ export default function DashboardPage() {
   const { isAuthenticated, isLoading, email } = useAuth();
   // Time of day is computed after mount so the static prerender doesn't pin it.
   const [hello, setHello] = useState("Welcome");
+  const { cards: CARDS, other: OTHER, featured } = tiles(useIsPhone());
 
   useEffect(() => { setHello(greeting()); }, []);
 
@@ -55,7 +69,7 @@ export default function DashboardPage() {
         <section aria-labelledby="dashboards-heading">
           <h2 id="dashboards-heading" className="mb-5 text-[15px] font-semibold text-neutral-900">Corteca dashboards</h2>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(300px,0.72fr)_1fr_1fr]">
-            {FEATURED && <FeaturedCard title={FEATURED.title} description={FEATURED.description} href={FEATURED.href} />}
+            {featured && <FeaturedCard title={featured.title} description={featured.description} href={featured.href} />}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:col-span-2">
               {CARDS.map((c, i) => (
                 <LandingCard

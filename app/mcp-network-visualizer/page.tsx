@@ -8,6 +8,8 @@ import { NetworkWorkspace } from "@/web/components/mcp/NetworkWorkspace";
 import { NetworkTabs, tabLabel } from "@/web/components/mcp/NetworkTabs";
 import { TabLimitModal } from "@/web/components/modals/TabLimitModal";
 import { ConfirmModal } from "@/web/components/modals/ConfirmModal";
+import { BirthCertPanel } from "@/web/components/birthcert/BirthCertPanel";
+import { openBirthCert } from "@/web/lib/birthcert/openBirthCert";
 import { subscriberName } from "@/web/lib/subscriberSearch";
 import { clearRecentNetworks, forgetNetwork, loadRecentNetworks, type RecentNetwork } from "@/web/lib/recentNetworks";
 import { useNetworkTabs } from "@/web/lib/useNetworkTabs";
@@ -85,7 +87,9 @@ export default function McpNetworkVisualizerPage() {
             aiRunning={activeStatus?.aiRunning}
             onEvents={canAct ? () => activeTab && actions.current[activeTab.networkId]?.events() : undefined}
             eventsToday={activeStatus?.eventsToday}
+            onBirthCert={activeTab ? () => openBirthCert(activeTab.networkId) : undefined}
           />
+          <BirthCertPanel />
 
           {tabs.tabs.length > 0 && (
             <NetworkTabs

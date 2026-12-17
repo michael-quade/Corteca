@@ -80,3 +80,103 @@ model FleetRollup {
   @@id([source, bucket])
   @@map("fleet_rollups")
 }
+
+// ── Installation certificate ("BirthCert") ─────────────────────────────────────
+// One certificate per installed home (gateway MAC). The draft lives in `draft` while a
+// technician works; sealing writes an immutable BirthCertRevision and clears it. An amendment
+// opens a new draft (revision N+1) and leaves the sealed revisions as they were.
+model BirthCert {
+  id           String   @id                         // "IBC-<work order or random>"
+  networkId    String   @map("network_id")          // gateway / root MAC, AA-BB-CC-DD-EE-FF
+  workOrder    String   @default("") @map("work_order") // optional
+  status       String   @default("draft")           // draft | sealed
+  revision     Int      @default(1)                 // revision being drafted, or the latest sealed
+  draft        Json?                                // record while status = draft
+  summary      Json?                                // headline of the latest sealed revision (list view)
+  lock         Json?                                // who has the draft open: { id, by, since, at } (work.ts)
+  createdBy    String   @map("created_by")          // dashboard user (corteca_email)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  revisions BirthCertRevision[]
+  files     BirthCertFile[]
+  audit     BirthCertAudit[]
+  checkups  BirthCertCheckup[]
+
+  @@index([networkId])
+  @@map("birthcert")
+}
+
+// A sealed revision. Never updated: `manifest` maps each file path to its SHA-256 and `seal`
+// is the SHA-256 of the canonical manifest body (web/lib/birthcert/seal.ts). `fileIds` maps
+// the same paths to BirthCertFile rows.
+model BirthCertRevision {
+  certId    String   @map("cert_id")
+  revision  Int
+  sealedAt  DateTime @map("sealed_at")
+  record    Json
+  manifest  Json
+  fileIds   Json     @map("file_ids")
+  seal      String
+
+  cert BirthCert @relation(fields: [certId], references: [id], onDelete: Cascade)
+
+  @@id([certId, revision])
+  @@map("birthcert_revisions")
+}
+
+// Photos, signatures, floor plans, sealed certificate.json / audit.log. Bytes kept in Postgres
+// for phase 1 (per-record budget in web/lib/birthcert/limits.ts). `deletedAt` = removed on the
+// homeowner's request: the bytes go, the row stays so the seal check reports "deleted".
+model BirthCertFile {
+  id        String    @id
+  certId    String    @map("cert_id")
+  kind      String                                 // photo | signature | plan | certificate | audit
+  mime      String
+  size      Int
+  sha256    String
+  data      Bytes?
+  createdAt DateTime  @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
+  deletedBy String?   @map("deleted_by")
+
+  cert BirthCert @relation(fields: [certId], references: [id], onDelete: Cascade)
+
+  @@index([certId])
+  @@map("birthcert_files")
+}
+
+model BirthCertAudit {
+  id      Int      @id @default(autoincrement())
+  certId  String   @map("cert_id")
+  at      DateTime @default(now())
+  role    String                                    // user | system
+  actor   String
+  action  String
+  detail  String   @default("")
+
+  cert BirthCert @relation(fields: [certId], references: [id], onDelete: Cascade)
+
+  @@index([certId, at])
+  @@map("birthcert_audit")
+}
+
+// A check-up: someone walks the home again against the sealed certificate (device placement and
+// coverage). Not sealed. `draft` while status = draft, `result` once done (checkupWalk.ts).
+model BirthCertCheckup {
+  id         String    @id
+  certId     String    @map("cert_id")
+  revision   Int
+  at         DateTime  @default(now())                // started
+  by         String
+  status     String    @default("draft")             // draft | done
+  draft      Json?
+  lock       Json?
+  result     Json?
+  finishedAt DateTime? @map("finished_at")
+
+  cert BirthCert @relation(fields: [certId], references: [id], onDelete: Cascade)
+
+  @@index([certId, at])
+  @@map("birthcert_checkups")
+}

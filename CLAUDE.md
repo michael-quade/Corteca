@@ -29,6 +29,8 @@ The app runs on Vercel (or any Node host) and acts as a secure proxy: all Nokia 
 | `/device-browser` | Device Data Model Browser | USP TR-369 data model explorer. Search for a device by MAC, browse the full parameter tree, set parameters via modal with confirmation. |
 | `/alarms` | Network Alarms | Query the ouife fault manager for open alarms by date range, severity (critical/major/minor/clear), optional device MAC, and alarm type (standard vs. custom). Results in a sortable table with clickable severity filter chips and per-row Corteca Console launch button. Includes "Cross Reference Reboot Report" — fetches the latest reboot report and cross-matches alarm AP MACs; matched APs are shown grouped with their alarm rows and reboot events, color-coded per AP. |
 | `/api-usage` | API Usage Dashboard | Live stats on Corteca API calls, bytes sent/received, rate limit hits for the current session. Persisted per-session in PostgreSQL via Prisma. |
+| `/certificates` | Installation certificates | **Birth Cert** (preview, branch `birthcert`): one installation certificate per home — the record made at install (address, equipment photos, floor plans with gateway / Beacons pinned, room-by-room WiFi walk test, coverage heatmap against a link-rate target, customer signature), sealed with SHA-256 — and its **check-ups**. The list shows every home with its latest check-up. `/certificates/[id]`: who has an install open, check-ups, the certificate, seal check, photos (delete on request), audit log, Print / PDF (`/certificates/[id]/print`, browser print). `/certificates/[id]/checkups/[checkupId]`: one check-up (`CheckupReport`: changes, coverage at install / at the check-up side by side, rooms then / now, device placement and backhaul). Work is started from Birth Cert (`/install`), not here. See **Installation certificate (Birth Cert)** below. |
+| `/install` | Birth Cert | Signed-in users (own Corteca account or a shared one). Phone-first, Nokia WiFi app style (option B), no navbar / API log. `/install` picks a home (subscriber search, MAC, or networks opened recently in the MCP visualizer); `?network=MAC` shows that home: **Create Birth Cert** (none yet), **Continue the install**, or once sealed **Start / Continue a check-up**, the certificate and past check-ups; `&cert=ID` / `&checkup=ID` runs the flow. Install: site → equipment → Beacons → floors → phone → walk test → coverage → sign-off → sealed. Check-up: placement (each pinned device "Still here" or "Moved" + tap its new spot) → phone → walk test → coverage → finish (report). On a computer it opens from the MCP visualizer (top bar **Birth Cert**, or the Network summary's Birth Cert row) in a panel over the page (`BirthCertPanel`: `/install?network=…&embed=1` in an iframe); on a phone it is one of the home-screen app's two choices. |
 
 ---
 
@@ -162,6 +164,9 @@ const token = req.cookies.get('corteca_token')?.value;
 | `/api/sw-overview` | GET | SW fleet overview (wraps deployment report) |
 | `/api/stats` | GET | In-memory API call stats for current process |
 | `/api/sessions` | GET / PUT | List or update API session records in DB |
+| `/api/birthcert/start` | POST | `{ network, mode: install \| checkup, lockId, takeOver? }`: creates the home's certificate (reads the gateway over USP; Home Agent → 502) or continues its draft, or starts / continues a check-up of the sealed certificate; takes the lock (409 `{ locked, lockedBy, since }` if someone else has it, unless `takeOver`). Answers `{ kind, certId, checkupId? }` |
+| `/api/birthcert/certificates` (+ `/[id]`, `/[id]/verify`, `/[id]/files/[...path]`, `/[id]/photos/[photoId]`, `/[id]/checkups/[checkupId]`) | GET / DELETE | List (`?network=` with lock and check-ups), one certificate (draft, sealed view, check-ups, audit), seal check, sealed files (`?rev=`), photo deletion on request, one check-up with the install it was compared with |
+| `/api/install/*` | various | Birth Cert flow, `?cert=` or `?checkup=` + header `x-bc-lock` on writes (`work.ts`), the user's Corteca token: `record` (GET / PATCH), `devices`, `photos`, `stations`, `sample` (one signed phone reading), `points`, `traffic` (paced filler download), `seal` (install), `finish` (check-up) |
 
 ### Subscriber search
 
@@ -179,6 +184,45 @@ Checked on demo2 2026-12-03 (`web/lib/managementType.ts`). Corteca manages a dev
 - A **home** is managed the way its gateway is, else as its other devices agree (`homeMgmt()`); `mixed` = devices of both kinds (4 homes on demo2, e.g. 50-3D-7F-19-7C-40: Home Agent G-1426G-D with two USP Beacon 3.1s).
 - Shown in: MCP visualizer summary drawer ("Managed via", `HomeManagement` in `ManagementLabel.tsx`) and AP panel Access point section (per AP, `useApManagement`), hover = source / endpoint; Network Map "WiFi devices per home" (Managed via bar under Primary gateway — filters the table — and a table column); Fleet Metrics → Inventory "Managed via" card (`ManagementCard`: homes with gateway online per kind, mixed homes, WiFi points by model). Colours: violet USP / amber Home Agent (categorical slots 7 / 4, validated), grey not reported.
 - The report's column is **"USP end point ID"** (lowercase "end point"); `lookupUspEndpointId(mac)` matches each device's own `MAC` row — the per-home `devices` list's first row can be a Beacon (A8-FB-40-AE-F5-C3: Shed), which sent the gateway's USP reads to the wrong agent.
+
+### Home-screen app (phones)
+
+Technicians add the site to their phone's home screen as **"Corteca Birth Certificate"** (label "Birth Cert"; `web/lib/appIdentity.ts`). It opens to two choices, the MCP visualizer (with the AI tools) and **Birth Cert**, with their own Corteca account or a shared one.
+- **Manifest:** `app/manifest.ts` → `/manifest.webmanifest`, standalone, start `/dashboard`. `middleware.ts` lets it past the gate, because browsers fetch it without cookies.
+- **Icons:** `public/app-icons/` (`icon.svg` source; 192 / 512, maskable 512, apple-touch 180, favicon 32, rendered in headless Chrome).
+- **Page settings:** `appleWebApp` + `themeColor` in `app/layout.tsx`.
+- **Offline:** no service worker; nothing works offline.
+- **iPhone sign-in:** an iPhone home-screen app keeps its own cookies, so it signs in once more.
+- **Phones see a subset** (`web/lib/phoneAccess.ts`, user agent; tablets get the full app):
+  - menu / dashboard / ⌘K show only the MCP visualizer and Birth Cert (`visibleNavItems()`, `NavItem.device`); `/certificates` pages are allowed for history but not in the menu;
+  - `middleware.ts` sends other pages to `/not-on-phone`, whose "Open this page anyway" adds `?desktop=1` for that one page;
+  - nothing is stored on the device;
+  - API routes stay open.
+- **Not access control:** "Request desktop site" gets past it.
+
+### Installation certificate (Birth Cert)
+
+Ported from the gateway-container prototype (`/home/mquade/BirthCert`, on hold; design in its `docs/proposal/`). Decisions:
+- 2026-12-16: option B screens (Nokia WiFi app style); Neon free plan; browser print for PDF; no server-key signature; Home Agent homes excluded.
+- 2026-12-17 rework: no technician or homeowner links or QR codes. **Anyone signed in** can create a home's certificate if it has none. Once sealed, a **check-up** re-checks device placement and coverage. Check-ups are **not sealed**. History is looked up in the app (desktop and phone).
+
+- **Who works on what** (`web/lib/birthcert/work.ts`, `workShared.ts`):
+  - One certificate per home (id `IBC-<gateway MAC>`), created by `POST /api/birthcert/start`.
+  - The flow's requests carry `?cert=` / `?checkup=` and use the user's own Corteca token.
+  - **Lock:** one browser tab at a time holds an install or check-up open (`lock` JSON `{ id, by, since, at }` on the row; the tab's id in sessionStorage, sent as `x-bc-lock`). Someone else gets "X has it open since 10:42" and may **take over**; the old tab's next write gets 409 `takenOver` and shows "Someone else has taken this over". A lock idle for 30 min (`LOCK_STALE_MIN`) opens without asking.
+  - Sealing and finishing a check-up release the lock.
+- **Gateway reads:** through `/api/install/*` with the user's token, never from the phone.
+  - The phone is picked once from the gateway's Data Elements stations (Beacon backhaul stations left out), named from Corteca's members list.
+  - Scoring: `web/lib/birthcert/scoring.md`. Link rate, a room = its worst point, default target 600 Mbps link rate.
+- **Seal** (installs only): same as the prototype's `seal.go`. A manifest holds the SHA-256 of each file (`certificate.json`, `signature.png`, `audit.log`, `plans/<floor>.svg`, `photos/<id>.jpg`); the seal is SHA-256 of the canonical JSON `{certificateId, revision, sealedAt, files}`.
+  - Plans are drawn **on the server** from the record (heatmap PNG via `pngEncode.ts`).
+  - Verification re-hashes the stored bytes; a photo deleted on request reads "deleted" and still verifies.
+- **Check-up** (`CheckupRecord` on `BirthCertCheckup.draft`; `loadWork()` shows it to the screens as a `BirthRecord` with `checkup` set, so phone / walk / coverage screens serve both; `applyCheckupPatch()` lets it move pins only, never rooms):
+  - **Placement** (`PlacementScreen`): each pinned device "Still here" or "Moved" + tap its new spot; the sealed spot is drawn dashed.
+  - Then a fresh walk test.
+  - **Finish** (`/api/install/finish`, `compareWalk()` in `checkupWalk.ts`): rooms compared with the install by `isWorse()` (≥ 30% drop and below target or half); pins further than 0.75 m apart = moved (room → room); unchecked devices noted; plus today's APs online, backhaul and fiber level (`compareCheckup()`).
+  - The sealed certificate never changes.
+- **The operator keeps the record:** the sign-off says the customer can ask the provider for a copy.
 
 ### Gateway location (network portal)
 
@@ -274,7 +318,7 @@ The reboot report MAC column is found heuristically — checks `home_wifi_id`, `
 
 ## Data Layer (Prisma + PostgreSQL)
 
-Uses Prisma with a Neon PostgreSQL database (moved from Supabase on 2026-11-04). Six models:
+Uses Prisma with a Neon PostgreSQL database (moved from Supabase on 2026-11-04). Eleven models (five for Birth Cert):
 
 | Model | Purpose |
 |---|---|
@@ -284,6 +328,7 @@ Uses Prisma with a Neon PostgreSQL database (moved from Supabase on 2026-11-04).
 | `RadioBands` | One row per device model (`modelKey()`): the WiFi radio bands its online APs have reported (`["2.4 GHz", "5 GHz"]`; union over APs, a split 5 GHz low/high wins over plain 5 GHz), sample MAC. Written by `/api/mcp/network/[id]` and `/api/network/[deviceId]` in `after()` (no latency) when a model's list grows. If the DB is unreachable, learning stays in memory and the built-in `RADIO_SPECS` table covers. |
 | `ApiSession` | One row per login session. Tracks call count, bytes sent/received, rate limit hits. Persisted via `PUT /api/sessions` with debounce; final flush on logout using `keepalive`. |
 | `FleetRollup` | Fleet Metrics rollups (`fleet_rollups`): one row per `source` (`ouife:alarms`, `ouife:events` hourly; `report:<type>` daily) and `bucket` start, `data` JSON summary, `complete` once the bucket ended 20 min ago (never re-read). Created on production 2026-11-20 from `prisma/sql/2026-11-20-fleet-rollups.sql` (over Neon HTTPS; port 5432 is blocked here). Without the table (or DB) rollups live in memory per instance (`rollupStore.ts`, DB retried after a minute). |
+| `BirthCert` / `BirthCertRevision` / `BirthCertFile` / `BirthCertAudit` / `BirthCertCheckup` | Birth Cert (`birthcert`, `birthcert_revisions`, `birthcert_files`, `birthcert_audit`, `birthcert_checkups`): one certificate per home (status draft / sealed, live draft JSON, summary headline, `lock`), one row per sealed revision (manifest + seal), files as `bytea` (photos ≤ 250 KB × 24, signature ≤ 200 KB, ≤ 6 MB per certificate; a photo deleted on request keeps its row with no bytes), audit log, check-ups (status draft / done, `draft` = `CheckupRecord`, `result` = `WalkCheckupResult`, `lock`). SQL: `prisma/sql/2026-12-16-birthcert.sql` then `2026-12-17-birthcert-rework.sql` (Neon SQL editor or HTTPS).
 
 ### Database Commands
 ```bash
@@ -362,6 +407,7 @@ npm run seed-matrix   # seed initial SW matrix data
 | `homeApStats.ts` | Network Map WiFi devices per home: `homesFromReport()` (deployment report rows → homes), `gatewayKind()` (Beacon / ONT / fixed wireless / other / unknown), `summariseHomes()` (totals, average, per-type, device-count buckets) |
 | `fleet/` | Fleet Metrics: `fleetTabs.ts` (tabs, ranges, `rankingDates()`), `noisy.ts` (`splitNoisy()`), `rankings.ts`, `inventory.ts`, `alarms.ts`, `clusterEvents.ts` (`parseClusterEvents()` — records start at `,<timestamp>,`, fields read from both ends), `steering.ts`, `reportTrend.ts` / `reportTrendFill.ts`, `automation.ts`, `cronText.ts`, `onboarding.ts`, `csv.ts` (`parseCsv()`, quoted line breaks), `cortecaRead.ts` (`cortecaGet()`, `mapLimited()`, `readAllPages()`), `fillBuckets.ts` / `rollupStore.ts` / `hourlySources.ts` (rollups), `labels.ts`, `links.ts`, `fleetBadges.ts`; client hooks `useFleetData.tsx` (shared per-URL store, refresh), `useFleetFill.ts` (ask-again fill with progress), `useFleetViewData.ts` (each tab's reads), `useFleetSettings.ts` (tab / range / noisy / stale ↔ URL) |
 | `meshCounts.ts` / `useMeshCounts.ts` | Live AP counts per home from the mesh: `parseMeshCount()`, batch sizes; the client hook (batches, progress, per-report browser cache, re-read) |
+| `birthcert/` | Installation certificate: `types.ts` (record, constants, sign-off wording), `plan.ts` (floor plans, port of the prototype's plan.js: SVG, IDW heatmap power 3 inside rooms, walls), `pngEncode.ts`, `summary.ts` (room = worst point), `checkup.ts`, `seal.ts` (prototype-compatible SHA-256 seal + verification), `access.ts` (ids, signed samples, user name, audit), `work.ts` / `workShared.ts` (signed-in work + lock), `checkupWalk.ts` (check-up comparison), `openBirthCert.ts` (open the panel over the MCP visualizer), `gatewayRead.ts` (USP inventory / stations / phone), `points.ts` (3 fresh gateway refreshes → median), `store.ts`, `sealRecord.ts`, `recordPatch.ts` (+ `applyCheckupPatch`), `view.ts`, `serveFile.ts`; **`scoring.md`** documents units and the scoring rule |
 | `regionFilter.ts` | `GeoRegion`, `RegionFilter`, `matchesRegion()`, `filterOptions()` (counts per level, US/Canada first), `pruneFilter()`, `describeFilter()` |
 | `useRegionFilter.ts` / `useNetworkRegions.ts` | Network Map hooks: regions per located network (debounced POSTs as networks arrive) and the filter state / filtered networks / MAC set for the table |
 | `wheelZoom.ts` | `wheelPixels()`: wheel distance in CSS pixels whatever the unit; the REST topology graph zooms by distance so a smooth-scrolling mouse (one notch = a burst of small events) zooms one step per notch |
@@ -389,6 +435,7 @@ All required. Copy `.env.example` to `.env.local` to get started.
 | `CORTECA_SERVICE_USERNAME` / `CORTECA_SERVICE_PASSWORD` | Corteca login for the cron (no signed-in user); falls back to `CORTECA_MCP_USERNAME` / `_PASSWORD` |
 | `SITE_USERNAME` | Gate username protecting the entire app |
 | `SITE_PASSWORD` | Gate password |
+| `BIRTHCERT_SECRET` | Optional. HMAC key for signing walk-test samples; derived from `CORTECA_CLIENT_SECRET` when unset |
 
 ---
 
@@ -449,6 +496,10 @@ app/
   device-browser/page.tsx
   alarms/page.tsx
   api-usage/page.tsx
+  certificates/{page,[id]/page,[id]/print/page,[id]/checkups/[checkupId]/page}.tsx   # Installation certificates + check-ups
+  install/page.tsx                # Birth Cert (signed-in; home picker, home status, install / check-up flow)
+  not-on-phone/page.tsx           # Where phones land for pages they don't get
+  manifest.ts                     # Home-screen app manifest
   api/
     auth/{login,logout,session}/route.ts
     gate/route.ts
@@ -466,11 +517,14 @@ app/
     sw-overview/route.ts
     stats/route.ts
     sessions/route.ts
+    birthcert/{start,certificates/…}  # Birth Cert: open work; certificates, check-ups
+    install/…                     # Birth Cert flow (?cert= / ?checkup=)
 
 web/
   components/
     ApiLogPanel.tsx               # Global API log panel (bottom of every page)
     landing/                      # Dashboard landing page: LandingCard, FeaturedCard, OtherAppsSelect
+    birthcert/                    # Birth Cert: tech/ (BirthCertGate / BirthCertApp, HomePicker / HomeStatus screens, TechApp router, install + check-up screens incl. PlacementScreen / CheckupDoneScreen, usePlanEditor, useWalkTest, installTarget, SignaturePad), cert/ (CertificateDocument, parts, SealCheckList, CheckupReport), operator/ (useCertificate, useCheckupView, Draft / Revisions / Checkups / Photos / Audit cards, NetworkCertificate summary row), BirthCertPanel (over the MCP visualizer), modals/BSheet, PlanSvg, HeatLegend
     corteca/                      # Corteca-console look: CortecaPage (page shell), CortecaCard, StatusPill, HealthTile, OutlineButton, SegmentedControl, Notice, styles.ts (CARD)
     fleet/                        # Fleet Metrics: FleetViews (tabs + view on screen), FleetTabs, NoisyControl, NoisyNote, HBarChart / TimeBars (Recharts), RankingCard (+ .types.ts), rankingColumns (ConsoleMac, NetworkLink), FillProgress, ViewStatus; overview/, inventory/, stability/ (+ StabilityTrends), rf/ (+ RadioChangesCard, BackhaulTrendCard), steering/, alarms/, automation/ (RulesCard, RuleReport, SchedulesCard), onboarding/ (OnboardingTables, AppsTable)
     alarms/                       # Network Alarms: AlarmQueryForm (+ .types.ts), AlarmSeverityChips, severity.ts
