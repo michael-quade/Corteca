@@ -46,7 +46,7 @@ export function useInstall() {
     if (e instanceof ApiError && e.status === 409 && e.body.takenOver) {
       setSt((s) => ({ ...s, ended: { reason: "taken", by: String(e.body.lockedBy ?? ""), message: e.message } })); return;
     }
-    if (e instanceof ApiError && e.status === 409 && /sealed|finished|Open this again/.test(e.message)) {
+    if (e instanceof ApiError && ((e.status === 409 && /sealed|finished|Open this again/.test(e.message)) || (e.status === 404 && e.body.gone))) {
       setSt((s) => ({ ...s, ended: { reason: "closed", message: e.message } })); return;
     }
     setSt((s) => ({ ...s, error: e instanceof Error ? e.message : String(e) }));

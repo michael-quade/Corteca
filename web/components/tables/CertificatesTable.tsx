@@ -9,7 +9,7 @@ export interface CertRow {
   id: string;
   networkId: string;
   workOrder: string;
-  status: "draft" | "sealed";
+  status: "draft" | "sealed" | "retired";
   revision: number;
   summary: CertHeadline | null;
   /** Latest check-up (the list returns one). */
@@ -55,7 +55,9 @@ export function CertificatesTable({ rows, showNetwork = true }: { rows: CertRow[
                 {showNetwork && <td className={`${TD} font-mono text-xs`}><Link href={`/mcp-network-visualizer?network=${r.networkId}`} className="text-blue-600 hover:underline">{r.networkId}</Link></td>}
                 <td className={TD}>{s?.address || "—"}</td>
                 <td className={TD}>
-                  {r.status === "sealed"
+                  {r.status === "retired"
+                    ? <StatusPill tone="neutral">Retired</StatusPill>
+                    : r.status === "sealed"
                     ? <StatusPill tone="info">Sealed</StatusPill>
                     : <StatusPill tone="neutral">Install in progress</StatusPill>}
                 </td>

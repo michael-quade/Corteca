@@ -89,11 +89,12 @@ model BirthCert {
   id           String   @id                         // "IBC-<work order or random>"
   networkId    String   @map("network_id")          // gateway / root MAC, AA-BB-CC-DD-EE-FF
   workOrder    String   @default("") @map("work_order") // optional
-  status       String   @default("draft")           // draft | sealed
+  status       String   @default("draft")           // draft | sealed | retired
   revision     Int      @default(1)                 // revision being drafted, or the latest sealed
   draft        Json?                                // record while status = draft
   summary      Json?                                // headline of the latest sealed revision (list view)
   lock         Json?                                // who has the draft open: { id, by, since, at } (work.ts)
+  retired      Json?                                // { at, by, reason } once retired (manage.ts); the sealed record stays
   createdBy    String   @map("created_by")          // dashboard user (corteca_email)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")

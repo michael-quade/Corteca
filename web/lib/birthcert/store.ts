@@ -65,6 +65,10 @@ export async function dropUnsealedFile(certId: string, id: string) {
 /** Certificate id from the home's gateway MAC: "IBC-A8FB40AEF5C3", random tail if that's taken. */
 export async function newCertId(networkId: string): Promise<string> {
   const base = `IBC-${networkId.toUpperCase().replace(/[^A-Z0-9]+/g, "").slice(0, 20) || newId(4).toUpperCase()}`;
-  if (!(await prisma.birthCert.findUnique({ where: { id: base } }))) return base;
+  // A home gets another certificate after one is retired: IBC-<MAC>, then -2, -3, …
+  for (let n = 1; n < 100; n++) {
+    const id = n === 1 ? base : `${base}-${n}`;
+    if (!(await prisma.birthCert.findUnique({ where: { id } }))) return id;
+  }
   return `${base}-${newId(3).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`;
 }

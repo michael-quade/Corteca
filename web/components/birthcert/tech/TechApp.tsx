@@ -7,6 +7,7 @@ import { Frame } from "./Frame";
 import { CoverageScreen } from "./CoverageScreen";
 import { EquipmentScreen, BeaconScreen } from "./EquipmentScreens";
 import { FloorsScreen } from "./FloorsScreen";
+import { ManageSheet, type ManageAction } from "./ManageSheet";
 import { PhoneScreen } from "./PhoneScreen";
 import { PlacementScreen } from "./PlacementScreen";
 import { SealedScreen } from "./SealedScreen";
@@ -33,12 +34,13 @@ const HELP: Record<string, string> = {
   signoff: "Hand the phone to the customer to read, tick and sign. Sealing stores the certificate for good.",
 };
 
-export function TechApp({ onExit }: { onExit: () => void }) {
+export function TechApp({ onExit, checkupId }: { onExit: () => void; checkupId?: string | null }) {
   const inst = useInstall();
   const [hash, setHash] = useState("");
   const [help, setHelp] = useState<string | null>(null);
   const [sealed, setSealed] = useState<SealedInfo | null>(null);
   const [finished, setFinished] = useState(false);
+  const [manage, setManage] = useState<ManageAction | null>(null);
 
   useEffect(() => {
     const read = () => setHash(window.location.hash.replace(/^#\/?/, ""));
@@ -104,7 +106,11 @@ export function TechApp({ onExit }: { onExit: () => void }) {
       <BSheet open={!!help} onClose={() => setHelp(null)} title="Help">
         <p className="m-0 text-sm leading-relaxed text-[#3A404C]">{help}</p>
         <BButton onClick={() => setHelp(null)}>Close</BButton>
+        <BButton variant="danger" onClick={() => { setHelp(null); setManage(checkup && checkupId ? { kind: "checkup", certId: rec.id, checkupId } : { kind: "install", certId: rec.id }); }}>
+          {checkup ? "Discard this check-up…" : "Discard this install and start over…"}
+        </BButton>
       </BSheet>
+      <ManageSheet action={manage} onClose={() => setManage(null)} onDone={onExit} />
     </Frame>
   );
 }

@@ -12,7 +12,7 @@ export interface AuditRow { id: number; at: string; role: string; actor: string;
 export interface CheckupRow { id: string; revision: number; at: string; by: string; status: "draft" | "done"; finishedAt: string | null; result: WalkCheckupResult | null; lock: Lock | null }
 
 export interface CertificateData {
-  cert: { id: string; networkId: string; workOrder: string; status: "draft" | "sealed"; revision: number; createdBy: string; createdAt: string; lock: Lock | null };
+  cert: { id: string; networkId: string; workOrder: string; status: "draft" | "sealed" | "retired"; revision: number; createdBy: string; createdAt: string; lock: Lock | null; retired: { at: string; by: string; reason: string } | null };
   view: CertView | null;
   draft: { record: BirthRecord; summary: Summary } | null;
   audit: AuditRow[];

@@ -34,7 +34,8 @@ export function NetworkCertificate({ gatewayMac }: { gatewayMac: string }) {
     return () => window.removeEventListener(CHANGED_EVENT, changed);
   }, [gatewayMac, load]);
 
-  const c = rows?.[0];
+  // The current certificate; a retired one alone means the home has none now.
+  const c = rows?.find((r) => r.status !== "retired");
   const action = (label: string) => (
     <button type="button" onClick={() => openBirthCert(gatewayMac)} className="text-xs font-medium text-blue-600 hover:underline">{label}</button>
   );

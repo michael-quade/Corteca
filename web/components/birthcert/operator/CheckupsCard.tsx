@@ -12,7 +12,7 @@ const TD = "px-3 py-2 text-sm text-neutral-800";
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Check-ups of this certificate: device placement and coverage walked again, newest first. */
-export function CheckupsCard({ certId, rows }: { certId: string; rows: CheckupRow[] }) {
+export function CheckupsCard({ certId, rows, onDiscard }: { certId: string; rows: CheckupRow[]; onDiscard?: (checkupId: string) => void }) {
   return (
     <CortecaCard title="Check-ups" info="Someone walks the home again with Birth Cert: confirms where each device is and re-tests the rooms. Start one from the MCP visualizer (Birth Cert) or the phone app. Check-ups never change the sealed certificate.">
       {!rows.length ? <p className="text-sm text-neutral-500">No check-ups yet.</p> : (
@@ -29,7 +29,12 @@ export function CheckupsCard({ certId, rows }: { certId: string; rows: CheckupRo
                     </td>
                     <td className={TD}>{k.by}</td>
                     <td className={TD}>
-                      {k.status === "draft" ? <StatusPill tone="neutral">{lockIsLive(k.lock) ? `In progress · ${k.lock.by}` : "In progress"}</StatusPill>
+                      {k.status === "draft" ? (
+                        <span className="flex items-center gap-2">
+                          <StatusPill tone="neutral">{lockIsLive(k.lock) ? `In progress · ${k.lock.by}` : "In progress"}</StatusPill>
+                          {onDiscard && <button type="button" onClick={() => onDiscard(k.id)} className="text-xs font-medium text-red-700 hover:underline">Discard</button>}
+                        </span>
+                      )
                         : r && r.flags.length ? <StatusPill tone="fair">{r.flags.length} change{r.flags.length === 1 ? "" : "s"}</StatusPill>
                         : <StatusPill tone="good">As installed</StatusPill>}
                     </td>

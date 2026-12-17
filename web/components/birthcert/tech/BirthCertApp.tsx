@@ -44,7 +44,7 @@ export function BirthCertApp() {
   if (!where) return <Frame><span /></Frame>;
   if ((where.cert || where.checkup) && where.network) {
     setTarget(where.checkup ? "checkup" : "cert", (where.checkup ?? where.cert)!);
-    return <TechApp key={where.checkup ?? where.cert} onExit={() => go({ cert: null, checkup: null })} />;
+    return <TechApp key={where.checkup ?? where.cert} checkupId={where.checkup} onExit={() => go({ cert: null, checkup: null })} />;
   }
   if (where.network) {
     return (

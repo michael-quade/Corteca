@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { prisma } from "@/web/lib/prisma";
 import { operatorName } from "./access";
-import { StoreError, certOrThrow, loadDraft } from "./store";
+import { StoreError, loadDraft } from "./store";
 import type { BirthRecord, CheckupRecord } from "./types";
 import { LOCK_HEADER, lockIsLive, type Lock } from "./workShared";
 
@@ -45,12 +45,13 @@ export async function workFrom(req: NextRequest, write = true): Promise<Work> {
   let w: Work;
   if (checkupId) {
     const ck = await prisma.birthCertCheckup.findUnique({ where: { id: checkupId }, include: { cert: true } });
-    if (!ck) throw new StoreError("No such check-up.", 404);
+    if (!ck) throw new StoreError("This check-up was discarded.", 404, { gone: true });
     if (ck.status !== "draft") throw new StoreError("This check-up is finished.", 409);
     lock = ck.lock;
     w = { kind: "checkup", certId: ck.certId, checkupId, networkId: ck.cert.networkId, user, token };
   } else if (certId) {
-    const c = await certOrThrow(certId);
+    const c = await prisma.birthCert.findUnique({ where: { id: certId } });
+    if (!c) throw new StoreError("This install was discarded.", 404, { gone: true });
     if (c.status !== "draft") throw new StoreError("This certificate is sealed.", 409);
     lock = c.lock;
     w = { kind: "cert", certId, networkId: c.networkId, user, token };

@@ -34,7 +34,8 @@ export async function POST(req: NextRequest) {
   const user = operatorName(req);
   const takeOver = body.takeOver === true;
   try {
-    const cert = await prisma.birthCert.findFirst({ where: { networkId: mac }, orderBy: { createdAt: "asc" } });
+    // The home's current certificate; retired ones are history (manage.ts).
+    const cert = await prisma.birthCert.findFirst({ where: { networkId: mac, status: { not: "retired" } }, orderBy: { createdAt: "desc" } });
 
     if (body.mode === "install") {
       if (cert?.status === "sealed") throw new StoreError("This home already has a sealed certificate. Start a check-up instead.", 409, { sealed: true });

@@ -4,7 +4,8 @@ import { normMac } from "@/web/lib/birthcert/gatewayRead";
 import { json, operatorToken, routeError } from "@/web/lib/birthcert/http";
 
 // GET: installation certificates, newest change first; ?network=<gateway MAC> for one home (with
-// who has it open and any check-up in progress — the Birth Cert home screen and the MCP summary).
+// who has it open and any check-up in progress — the Birth Cert home screen and the MCP summary;
+// the current certificate first, then retired ones newest first).
 // Certificates are created by POST /api/birthcert/start.
 
 export async function GET(req: NextRequest) {
@@ -17,11 +18,13 @@ export async function GET(req: NextRequest) {
       orderBy: { updatedAt: "desc" },
       take: 500,
       select: {
-        id: true, networkId: true, workOrder: true, status: true, revision: true, summary: true, lock: true,
+        id: true, networkId: true, workOrder: true, status: true, revision: true, summary: true, lock: true, retired: true,
         createdBy: true, createdAt: true, updatedAt: true,
         checkups: { orderBy: { at: "desc" }, take: network ? 20 : 1, select: { id: true, at: true, by: true, status: true, finishedAt: true, lock: true, result: true } },
       },
     });
+    // Current (not retired) first; retired ones keep their order after it.
+    rows.sort((a, b) => Number(a.status === "retired") - Number(b.status === "retired"));
     const certificates = rows.map(({ checkups, ...c }) => ({
       ...c,
       checkups: checkups.map((k) => {
