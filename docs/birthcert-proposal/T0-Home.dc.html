@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: this home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #0F1B2D; color: #FFFFFF; padding: 22px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 28 28" fill="none" stroke="#5CC8D1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 L14 4 L24 13 V24 H4 Z"/><path d="M10 18 a6 6 0 0 1 8 0"/><path d="M12.5 21 a2.5 2.5 0 0 1 3 0"/></svg>
+      <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 19px; font-weight: 600">Birth Cert</span>
+    </div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 28px; line-height: 1.15">Sample Customer</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #C9D3DD">123 Sample Street, Anytown · picked by customer search</p>
+  </div>
+
+  <div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1">
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+      <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#0B6E79" stroke-width="2" stroke-linecap="round"><rect x="5" y="18" width="26" height="11" rx="3"/><path d="M11 18 V11"/><path d="M25 18 V11"/><circle cx="11" cy="23.5" r="1" fill="#0B6E79"/><circle cx="16" cy="23.5" r="1" fill="#0B6E79"/></svg>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 15px; font-weight: 600">Beacon 19.1 gateway</span>
+        <span style="font-size: 13px; color: #4B5563">AA-BB-CC-00-11-22 · 3 Beacons · USP</span>
+      </div>
+      <span style="margin-left: auto; font-size: 12px; font-weight: 600; color: #15803D; background: #E7F5EC; padding: 4px 8px; border-radius: 999px">Online</span>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 15px; font-weight: 600">No installation certificate yet</span>
+      <span style="font-size: 13.5px; line-height: 1.5; color: #2B3A4E">Create one: address, equipment photos, floor plans, a walk test room by room, and the customer's signature. The gateway and Beacons are read now, over USP.</span>
+    </div>
+
+    <a href="T2-Site.dc.html" style="height: 54px; border-radius: 12px; background: #0B6E79; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center">Create Birth Cert</a>
+
+    <div style="background: #FFFFFF; border: 1px dashed #9AA6B2; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 14px; font-weight: 600">Someone else already started?</span>
+      <span style="font-size: 13px; line-height: 1.45; color: #4B5563">You see who has it open and since when, for example "J. Rivera since 10:42", and can take it over. Their next save then says it was taken over.</span>
+    </div>
+  </div>
+
+  <div style="padding: 14px 20px 24px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4B5563; border-top: 1px solid #E4E8EC">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B5563" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="8" width="11" height="7.5" rx="1.5"/><path d="M6 8 V5.5 a3 3 0 0 1 6 0 V8"/></svg>
+    <span>Signed in with your Corteca account. Home Agent homes can't get one yet.</span>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

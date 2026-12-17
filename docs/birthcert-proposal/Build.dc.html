@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status, measurements and open questions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #D5DBE1;border-radius:12px;background:#FFFFFF}
+.t th,.t td{padding:11px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #E4E8EC;font-size:14px;line-height:1.45}
+.t thead th{background:#0F1B2D;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:0.03em}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+code{font-family:ui-monospace,Menlo,monospace;font-size:0.92em;background:#E9EDF1;padding:1px 5px;border-radius:4px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1500px; box-sizing: border-box; padding: 64px 80px; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B6E79">4 · How it works</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 44px; line-height: 1.05">Status, measurements and open questions</h1>
+    <p style="margin: 0; max-width: 940px; font-size: 18px; line-height: 1.5; color: #2B3A4E">What shipped, the units measured on a real gateway, how a room is scored, and what still needs checking.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Shipped</h2><div style="display: flex; gap: 14px; font-size: 14.5px; line-height: 1.45"><b style="width: 58px; flex-shrink: 0; color: #0B6E79">16 Dec</b><span style="color: #2B3A4E">Phase 1 built on a branch; tables created in Neon.</span></div><div style="display: flex; gap: 14px; font-size: 14.5px; line-height: 1.45"><b style="width: 58px; flex-shrink: 0; color: #0B6E79">17 Dec</b><span style="color: #2B3A4E">Rework: anyone signed in, no links, check-ups not sealed, phone app.</span></div><div style="display: flex; gap: 14px; font-size: 14.5px; line-height: 1.45"><b style="width: 58px; flex-shrink: 0; color: #0B6E79">17 Dec</b><span style="color: #2B3A4E">Nicknames; start over (discard, retire).</span></div><div style="display: flex; gap: 14px; font-size: 14.5px; line-height: 1.45"><b style="width: 58px; flex-shrink: 0; color: #0B6E79">17 Dec</b><span style="color: #2B3A4E">Merged to main and deployed to production.</span></div></div>
+      <div style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Measured on a real gateway</h2>
+        <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 34%">Value</th><th scope="col" style="width: 44%">Unit and behaviour</th><th scope="col" style="width: 22%">Status</th></tr></thead><tbody><tr><th scope="row"><code>SignalStrength</code></th><td>RCPI: dBm = value / 2 − 110</td><td>Confirmed</td></tr><tr><th scope="row"><code>EstMACDataRateDownlink</code></th><td>Mbps; on this firmware the last frame's rate (= <code>LastDataDownlinkRate</code> / 1000), ~1 Mbps when idle</td><td>Confirmed</td></tr><tr><th scope="row">STA <code>TimeStamp</code></th><td>Refreshes about every 5 s</td><td>Confirmed</td></tr><tr><th scope="row">Signal over a minute</th><td>Instant ±7 dB; smoothed (<code>EWMA</code>) 2–5 dB</td><td>Measured</td></tr><tr><th scope="row"><code>X_ALU-COM_BackhaulQuality</code></th><td>Not on this firmware: Corteca's backhaul rating is used</td><td>Replaced</td></tr><tr><th scope="row"><code>OpticalSignalLevel</code></th><td>Thousandths of a dBm, per the standard</td><td>Not checked: no ONT yet</td></tr></tbody></table></div>
+      <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+        <b style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 19px">How a room is scored</b>
+        <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; color: #2B3A4E"><li>At each point the phone downloads filler data; the server waits for 3 fresh gateway readings and keeps the median link rate and smoothed signal.</li><li>A room scores as its weakest point.</li><li>It passes at 600 Mbps link rate, roughly 250 Mbps of real speed. The target can be changed per certificate.</li><li>The certificate says "link rate", never "speed".</li></ul>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Tested</h2><ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; color: #2B3A4E"><li>Full install and check-up through the API on a real home (Beacon 19.1 gateway, 3 Beacons): lock and take-over, 3 walk points at 3.4–3.7 Gbps link rate on 6 GHz, seal, seal check, a moved Beacon flagged.</li><li>Start over: discard with take-over, retire with a reason, the home's second certificate, discarding a check-up.</li><li>Headless Chrome at phone and desktop size: no page errors; pages fit a 390 px screen.</li></ul></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Open questions</h2><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Real phones</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">Camera, signature pad, location and the walk test's filler download on an iPhone and an Android phone.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Does the filler download keep the link busy?</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">If the phone idles, the link rate drops toward 1 Mbps and the room reads weak.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Fiber level</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">Check the units on an ONT gateway.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">WiFi 7 multi-link phones</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">Their figures sit under the gateway's multi-link station records; not seen yet.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Home Agent homes</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">Left out. Corteca's REST client list and RSSI history could cover part.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Database size</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">Up to 6 MB per certificate, typically 2–3 MB. Check the Neon free plan's storage before a wide rollout.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 15px">Factory resets</b><span style="font-size: 13.5px; line-height: 1.45; color: #2B3A4E">Still count as unrequested reboots elsewhere in the dashboard; unrelated to the certificate, which lives in the database.</span></div></div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

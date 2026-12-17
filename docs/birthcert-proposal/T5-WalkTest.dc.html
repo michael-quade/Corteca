@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Walk test</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #0F1B2D; color: #FFFFFF; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 17px; font-weight: 600">Walk test</span><span style="font-size: 13px; color: #B8C4D0">Point 5 of 6</span></div>
+    <div style="font-size: 13px; color: #C9D3DD">Step 5 of 7 · Tap where you're standing</div>
+    <div style="display: flex; gap: 4px"><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span></div>
+  </div>
+
+  <div style="padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+    <div role="tablist" aria-label="Floors" style="display: flex; gap: 6px">
+      <button role="tab" aria-selected="true" style="height: 36px; padding: 0 12px; border-radius: 999px; border: none; background: #0F1B2D; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 600">Ground · 5/6 points</button>
+      <button role="tab" aria-selected="false" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #9AA6B2; background: #FFFFFF; color: #0F1B2D; font-family: inherit; font-size: 13px">Upper · 0/3 points</button>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 10px">
+      <svg role="img" aria-label="Floor plan with four completed test points, point 5 in the bath in progress, and point 6 in bedroom 1 still to do" width="328" height="251" viewBox="0 0 340 260" style="display: block">
+        <rect x="1.5" y="1.5" width="337" height="257" fill="#FFFFFF" stroke="#0F1B2D" stroke-width="3"/>
+        <path d="M190 0 V260 M190 100 H340 M0 150 H190 M190 170 H340 M120 150 V260" stroke="#0F1B2D" stroke-width="2.5" fill="none"/>
+        <path d="M190 45 V75 M190 120 V145 M60 150 H90 M140 150 H165 M235 170 H265 M60 1.5 H90" stroke="#FFFFFF" stroke-width="5"/>
+        <g font-family="Inter, sans-serif" font-size="11" fill="#2B3A4E">
+          <text x="12" y="22">Living</text><text x="200" y="22">Kitchen</text><text x="200" y="118">Office</text>
+          <text x="10" y="248">Bedroom 1</text><text x="128" y="248">Bath</text><text x="200" y="248">Bedroom 2</text>
+        </g>
+        <circle cx="170" cy="28" r="9" fill="none" stroke="#0B6E79" stroke-width="2"/><text x="170" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#0B6E79">G</text>
+        <circle cx="312" cy="140" r="9" fill="none" stroke="#B45309" stroke-width="2"/><text x="312" y="144" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#B45309">B</text>
+        <g font-family="Inter, sans-serif" font-size="11" font-weight="700" text-anchor="middle">
+          <circle cx="95" cy="80" r="11" fill="#0F1B2D"/><text x="95" y="84" fill="#FFFFFF">1</text>
+          <circle cx="265" cy="58" r="11" fill="#0F1B2D"/><text x="265" y="62" fill="#FFFFFF">2</text>
+          <circle cx="255" cy="138" r="11" fill="#0F1B2D"/><text x="255" y="142" fill="#FFFFFF">3</text>
+          <circle cx="265" cy="214" r="11" fill="#0F1B2D"/><text x="265" y="218" fill="#FFFFFF">4</text>
+          <circle cx="155" cy="205" r="20" fill="none" stroke="#B45309" stroke-width="2" opacity="0.5"/>
+          <circle cx="155" cy="205" r="12" fill="#B45309"/><text x="155" y="209" fill="#FFFFFF">5</text>
+          <circle cx="60" cy="205" r="11" fill="#FFFFFF" stroke="#0F1B2D" stroke-width="2"/><text x="60" y="209" fill="#0F1B2D">6</text>
+        </g>
+      </svg>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px; font-weight: 600">Point 5 · Bath</span><span style="font-size: 13px; font-weight: 600; color: #B45309">Reading the gateway…</span></div>
+      <div style="height: 6px; border-radius: 3px; background: #E4E8EC"><div style="width: 70%; height: 6px; border-radius: 3px; background: #B45309"></div></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="background: #F3F5F7; border-radius: 8px; padding: 8px 10px"><div style="font-size: 11px; color: #4B5563">Signal</div><div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 600">−66 dBm</div></div>
+        <div style="background: #F3F5F7; border-radius: 8px; padding: 8px 10px"><div style="font-size: 11px; color: #4B5563">Band</div><div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 600">5 GHz</div></div>
+        <div style="background: #F3F5F7; border-radius: 8px; padding: 8px 10px"><div style="font-size: 11px; color: #4B5563">Link rate</div><div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 600">720 Mbps</div></div>
+        <div style="background: #F3F5F7; border-radius: 8px; padding: 8px 10px"><div style="font-size: 11px; color: #4B5563">Readings</div><div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 600">2 of 3</div></div>
+      </div>
+      <div style="font-size: 12px; color: #4B5563">Connected to <b style="color: #0F1B2D">Gateway</b> · median of 3 fresh gateway readings, not a speed test</div>
+    </div>
+
+    <div style="font-size: 12px; line-height: 1.45; color: #4B5563">Stand where people use devices and keep still. The phone downloads a little data meanwhile so the link runs at full rate.</div>
+  </div>
+
+  <div style="padding: 10px 20px 24px; display: flex; gap: 10px">
+    <button style="height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid #9AA6B2; background: #FFFFFF; color: #0F1B2D; font-family: inherit; font-size: 15px; font-weight: 600">Retest</button>
+    <a href="T6-Coverage.dc.html" style="flex-grow: 1; height: 52px; border-radius: 12px; background: #0B6E79; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">Save and next point</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

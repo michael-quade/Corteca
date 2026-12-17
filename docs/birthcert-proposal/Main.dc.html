@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Installation Birth Certificate: overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+
+</style>
+</helmet>
+<div style="width: 1280px; height: 1400px; box-sizing: border-box; padding: 72px 80px; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 34px">
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B6E79">
+      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#0B6E79" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 L14 4 L24 13 V24 H4 Z"/><path d="M10 18 a6 6 0 0 1 8 0"/><path d="M12.5 21 a2.5 2.5 0 0 1 3 0"/></svg>
+      <span>Corteca dashboards module · updated 17 December 2026</span>
+    </div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 68px; line-height: 1.02; font-weight: 700; letter-spacing: -0.02em">Installation Birth Certificate</h1>
+    <p style="margin: 0; max-width: 940px; font-size: 21px; line-height: 1.5; color: #2B3A4E">A sealed record of how a home's WiFi was installed: where each device sits, how good coverage was room by room, and what the customer signed. It's made in the Corteca dashboard on install day, kept with the operator's other data about the home, and checked again later with check-ups.</p>
+    <div style="align-self: flex-start; display: flex; align-items: center; gap: 10px; background: #E7F5EC; color: #14532D; border-radius: 999px; padding: 8px 16px; font-size: 15px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 50%; background: #15803D"></span>Live in production since 17 Dec 2026</div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px"><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px"><div style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4B5563">For the operator</div><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 25px; line-height: 1.2">Proof of install quality</h2><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #2B3A4E">Each home gets one sealed certificate: photos, floor plans, room-by-room link rates and the customer's signature. Support opens it beside the network in the MCP visualizer.</p></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px"><div style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4B5563">For the technician</div><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 25px; line-height: 1.2">One guided flow on a phone</h2><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #2B3A4E">Add Birth Cert to the home screen, sign in with a Corteca account, pick the home and follow the steps. Nothing is installed on the gateway or the Beacons.</p></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 26px; display: flex; flex-direction: column; gap: 10px"><div style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4B5563">For the customer</div><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 25px; line-height: 1.2">Their install, on record</h2><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #2B3A4E">The customer sees the coverage map and signs on the technician's phone. The provider keeps the certificate; the customer can ask the provider for a copy.</p></div></div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px">What changed from the gateway-app proposal</h2><ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 9px; font-size: 15.5px; line-height: 1.5; color: #2B3A4E"><li><b>Built into the Corteca dashboard</b> (Next.js on Vercel), not a container on the gateway. The gateway app is on hold as the prototype.</li><li><b>Gateway figures come from the cloud over USP:</b> inventory, backhaul, fiber level and the test phone's link rate.</li><li><b>No throughput test.</b> A room passes on the link rate the gateway uses with the phone: target 600 Mbps, roughly 250 Mbps of real speed.</li><li><b>Anyone signed in</b> can create a home's certificate. No install codes, technician links or QR codes.</li><li><b>The operator keeps the record</b> in the dashboard's database. No copy on the gateway and no homeowner link.</li><li><b>Check-ups</b> re-check device placement and coverage. They're saved beside the certificate, not sealed.</li><li><b>Home Agent homes</b> (no USP) are left out for now.</li></ul></div>
+    <div style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px">On this canvas</h2><ol style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.5; color: #2B3A4E"><li><b>Feature map:</b> what phase 1 built, and what's later or dropped.</li><li><b>Technician flow, two options:</b> A, a field tool with a dark header; B, the Nokia WiFi app style that was built.</li><li><b>The certificate</b> and the <b>check-up report</b>.</li><li><b>How it works:</b> architecture, who can do what, records and print, status and open questions.</li></ol></div>
+  </div>
+  <p style="margin: 0; font-size: 14px; color: #4B5563">Mockups use sample data. Option B is the style that shipped; option A is kept for comparison.</p>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

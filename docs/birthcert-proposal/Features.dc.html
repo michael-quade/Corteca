@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feature map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #D5DBE1;border-radius:12px;background:#FFFFFF}
+.t th,.t td{padding:11px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #E4E8EC;font-size:14px;line-height:1.45}
+.t thead th{background:#0F1B2D;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:0.03em}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+code{font-family:ui-monospace,Menlo,monospace;font-size:0.92em;background:#E9EDF1;padding:1px 5px;border-radius:4px}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; padding: 72px 80px; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B6E79">1 · Feature map</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 48px; line-height: 1.05">What phase 1 built</h1>
+    <p style="margin: 0; max-width: 940px; font-size: 18px; line-height: 1.5; color: #2B3A4E">Everything in the first table is live in the dashboard. The second table is what moved to later, or was dropped when the module moved off the gateway.</p>
+  </div>
+  <h2 style="margin: 8px 0 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px">Built</h2>
+  <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 22%">Feature</th><th scope="col" style="width: 60%">What it does</th><th scope="col" style="width: 18%">Status</th></tr></thead><tbody><tr><th scope="row">Pick the home</th><td>Customer search (name, email, customer ID, MAC, serial), or networks opened recently in the MCP visualizer. On a computer it opens over the MCP visualizer.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Site and address</th><td>Address, unit, home type, floors, which way the front door faces; optional location from the phone.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Auto-filled inventory</th><td>Gateway and Beacons (model, serial, firmware, online), named with the home's own nicknames ("Office", "Living Room"), read over USP.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Equipment photos</th><td>Gateway placement, label and cable entry required; a placement photo per Beacon. Shrunk in the browser; up to 24 per certificate.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Backhaul and fiber line</th><td>Each Beacon's link type, signal and rate; the ONT's optical level.</td><td><b style="color: #15803D">Built</b> · fiber not yet seen on an ONT</td></tr><tr><th scope="row">Floor plans</th><td>Room boxes on a 0.5 m grid, doorways, gateway / Beacon / stairs pins, extra floors, tracing over a photo.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Walk test</th><td>Pick the test phone once from the gateway's WiFi list. At each point the server takes 3 fresh gateway readings and keeps the median: signal, link rate, band, AP. The phone downloads filler data meanwhile.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Coverage</th><td>Heatmap per floor, painted inside rooms. A room scores as its weakest point and passes at 600 Mbps link rate (changeable). Fix and retest, or accept with a note.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Sign-off and seal</th><td>Three customer confirmations and a signature. The seal is SHA-256 over a manifest of every file; a seal check re-hashes them.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Check-up</th><td>Placement (still here / moved), a fresh walk test, then a report: rooms that got worse, moved devices, backhaul and fiber against the install.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Start over</th><td>Discard an unsealed install or unfinished check-up; retire a sealed certificate with a reason. Retired ones stay readable.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">History and print</th><td>Certificates list; per-home page with seal check, check-ups, photos and audit log; print / PDF from the browser.</td><td><b style="color: #15803D">Built</b></td></tr><tr><th scope="row">Phone home-screen app</th><td>"Birth Cert" icon. Phones see only the MCP visualizer and Birth Cert.</td><td><b style="color: #15803D">Built</b></td></tr></tbody></table>
+  <h2 style="margin: 8px 0 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px">Later or dropped</h2>
+  <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 28%">Feature</th><th scope="col" style="width: 12%">Status</th><th scope="col" style="width: 60%">Why</th></tr></thead><tbody><tr><th scope="row">Real WiFi throughput test</th><td><b style="color: #B45309">Later</b></td><td>From the cloud a download measures the broadband line, not the WiFi. Needs a helper on the home network.</td></tr><tr><th scope="row">Home Agent homes</th><td><b style="color: #B45309">Later</b></td><td>No USP reads. Corteca's REST client list and RSSI history could cover part of it.</td></tr><tr><th scope="row">Certificates in Fleet Metrics</th><td><b style="color: #B45309">Later</b></td><td>Coverage scores and check-up results across homes.</td></tr><tr><th scope="row">RF snapshot, priority devices, cabling notes, quality score</th><td><b style="color: #B45309">Later</b></td><td>From the original feature map.</td></tr><tr><th scope="row">MCP visualizer phone layout</th><td><b style="color: #B45309">On hold</b></td><td>It opens on a phone but needs its own layout.</td></tr><tr><th scope="row">Copy on the gateway, homeowner link, QR check</th><td><b style="color: #4B5563">Dropped</b></td><td>The provider keeps the record; the customer asks the provider for a copy.</td></tr><tr><th scope="row">Install codes and technician links</th><td><b style="color: #4B5563">Dropped</b></td><td>Anyone signed in works on a home; one person at a time, with take-over.</td></tr><tr><th scope="row">Export over USP to Corteca Cloud</th><td><b style="color: #4B5563">Dropped</b></td><td>The record already lives in the operator's database.</td></tr><tr><th scope="row">Sealed check-ups</th><td><b style="color: #4B5563">Dropped</b></td><td>Check-ups are saved, not sealed.</td></tr></tbody></table>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

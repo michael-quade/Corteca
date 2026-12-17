@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Records, history and print</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #D5DBE1;border-radius:12px;background:#FFFFFF}
+.t th,.t td{padding:11px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #E4E8EC;font-size:14px;line-height:1.45}
+.t thead th{background:#0F1B2D;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:0.03em}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+code{font-family:ui-monospace,Menlo,monospace;font-size:0.92em;background:#E9EDF1;padding:1px 5px;border-radius:4px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1200px; box-sizing: border-box; padding: 64px 80px; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B6E79">4 · How it works</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 44px; line-height: 1.05">Records, history and print</h1>
+    <p style="margin: 0; max-width: 940px; font-size: 18px; line-height: 1.5; color: #2B3A4E">The operator holds the record. Everyone signed in can find it from the home, and print it when the customer asks for a copy.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px"><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4B5563">Where it lives</div><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 23px">In the dashboard's database</h2><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #2B3A4E">Neon Postgres, with the operator's other data about the home. One current certificate per home, its sealed revision, its files (photos, plans, signature) and audit log, and its check-ups.</p></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4B5563">Looking it up</div><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 23px">History in the app</h2><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #2B3A4E">On a computer: Installation certificates, or the Birth Cert row in the MCP visualizer's Network summary. On the phone: pick the home; it shows the certificate, past check-ups and earlier (retired) certificates.</p></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #4B5563">A copy on paper</div><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 23px">Print / PDF</h2><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #2B3A4E">The certificate page prints from the browser, so the provider can send the customer a PDF on request. No server-made PDF and no homeowner link.</p></div></div>
+  <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">What the seal covers</h2>
+      <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 36%">File</th><th scope="col">Contains</th></tr></thead><tbody><tr><th scope="row"><code>certificate.json</code></th><td>Site, equipment, floors, rooms, test points, coverage, sign-off</td></tr><tr><th scope="row"><code>signature.png</code></th><td>The customer's signature</td></tr><tr><th scope="row"><code>plans/&lt;floor&gt;.svg</code></th><td>Each floor plan with its heatmap, drawn on the server</td></tr><tr><th scope="row"><code>photos/&lt;id&gt;.jpg</code></th><td>Equipment photos, if the customer agreed</td></tr><tr><th scope="row"><code>audit.log</code></th><td>Every action up to sealing</td></tr></tbody></table>
+      <p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: #2B3A4E">A manifest lists each file's SHA-256. The seal is the SHA-256 of <code>{certificateId, revision, sealedAt, files}</code> as canonical JSON, the same method as the prototype. The seal check re-hashes the stored files: a changed one reads "altered", a photo deleted on request reads "deleted" and the rest still verifies.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Size limits</h2>
+      <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 45%">Item</th><th scope="col">Limit</th></tr></thead><tbody><tr><th scope="row">Photo</th><td>≤ 250 KB each, ≤ 24</td></tr><tr><th scope="row">Signature</th><td>≤ 200 KB</td></tr><tr><th scope="row">Certificate in all</th><td>≤ 6 MB, typically 2–3 MB</td></tr></tbody></table>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Check-ups</h2>
+      <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; line-height: 1.5; color: #2B3A4E"><li>Saved beside the certificate, not sealed; the certificate never changes.</li><li>Each compares rooms (flagged when ≥ 30% worse and below target or half), moved devices (pins more than 0.75 m apart), backhaul and fiber with the install.</li><li>Listed by date on the home screen and the certificate page.</li></ul>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

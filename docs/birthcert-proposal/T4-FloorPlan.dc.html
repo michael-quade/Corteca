@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floor plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #0F1B2D; color: #FFFFFF; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 17px; font-weight: 600">Floor plan</span><span style="font-size: 13px; color: #B8C4D0">123 Sample St</span></div>
+    <div style="font-size: 13px; color: #C9D3DD">Step 3 of 7 · Sketch rooms, pin devices</div>
+    <div style="display: flex; gap: 4px"><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span></div>
+  </div>
+
+  <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+    <div style="display: flex; gap: 6px">
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 2px solid #0B6E79; background: #E3F2F3; color: #08505A; font-family: inherit; font-size: 13px; font-weight: 600">Room</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #9AA6B2; background: #FFFFFF; font-family: inherit; font-size: 13px">Door</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #9AA6B2; background: #FFFFFF; font-family: inherit; font-size: 13px">Device</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #9AA6B2; background: #FFFFFF; font-family: inherit; font-size: 13px">Stairs</button>
+      <button aria-label="Undo" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #9AA6B2; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1B2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 L4 9 L9 4"/><path d="M4 9 H14 a6 6 0 0 1 0 12 H10"/></svg></button>
+    </div>
+
+    <div role="tablist" aria-label="Floors" style="display: flex; gap: 6px">
+      <button role="tab" aria-selected="true" style="height: 40px; padding: 0 12px; border-radius: 999px; border: none; background: #0F1B2D; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 600">Ground</button>
+      <button role="tab" aria-selected="false" style="height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid #9AA6B2; background: #FFFFFF; color: #0F1B2D; font-family: inherit; font-size: 13px">Upper</button>
+      <a href="T4b-AddFloor.dc.html" style="height: 40px; padding: 0 12px; border-radius: 999px; border: 1px dashed #0B6E79; color: #08505A; text-decoration: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">+ Add floor</a>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #4B5563"><span><b style="color: #0F1B2D">Ground floor</b> · stairs pinned</span><span>Grid snaps to 0.5 m</span></div>
+      <svg role="img" aria-label="Ground floor plan with gateway in the living room, beacon in the office and stairs in the living room" width="328" height="251" viewBox="0 0 340 260" style="display: block">
+        <rect x="1.5" y="1.5" width="337" height="257" fill="#FFFFFF" stroke="#0F1B2D" stroke-width="3"/>
+        <path d="M190 0 V260 M190 100 H340 M0 150 H190 M190 170 H340 M120 150 V260" stroke="#0F1B2D" stroke-width="2.5" fill="none"/>
+        <path d="M190 45 V75 M190 120 V145 M60 150 H90 M140 150 H165 M235 170 H265 M60 1.5 H90" stroke="#FFFFFF" stroke-width="5"/>
+        <g font-family="Inter, sans-serif" font-size="11" fill="#2B3A4E">
+          <text x="12" y="22">Living</text><text x="200" y="22">Kitchen</text><text x="200" y="118">Office</text>
+          <text x="10" y="248">Bedroom 1</text><text x="128" y="248">Bath</text><text x="200" y="248">Bedroom 2</text>
+          <text x="62" y="14" font-size="9" fill="#4B5563">Front door</text>
+        </g>
+        <path d="M326 30 L331 44 L326 40 L321 44 Z" fill="#0F1B2D"/><text x="326" y="26" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#0F1B2D">N</text>
+        <circle cx="170" cy="28" r="11" fill="#0B6E79"/><text x="170" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">G</text>
+        <circle cx="312" cy="140" r="11" fill="#B45309"/><text x="312" y="144" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">B</text>
+        <rect x="140" y="96" width="44" height="48" fill="#EEF0F3" stroke="#4B5563" stroke-width="1.5"/>
+        <path d="M140 108 H184 M140 120 H184 M140 132 H184" stroke="#4B5563" stroke-width="1"/>
+        <path d="M162 140 V100 M157 106 L162 100 L167 106" stroke="#0F1B2D" stroke-width="1.6" fill="none"/>
+        <text x="138" y="91" font-family="Inter, sans-serif" font-size="9" font-weight="600" fill="#2B3A4E">Stairs</text>
+        <rect x="120" y="150" width="70" height="110" fill="none" stroke="#0B6E79" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="120" cy="150" r="5" fill="#FFFFFF" stroke="#0B6E79" stroke-width="2"/><circle cx="190" cy="260" r="5" fill="#FFFFFF" stroke="#0B6E79" stroke-width="2"/>
+      </svg>
+      <div style="display: flex; gap: 14px; font-size: 12px; color: #2B3A4E">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #0B6E79"></span>Gateway</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #B45309"></span>Beacon</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; background: #EEF0F3; border: 1.5px solid #4B5563"></span>Stairs</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border: 2px dashed #0B6E79"></span>Selected</span>
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B6E79" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15 L9 10 L14 15 L17 12 L21 16"/></svg>
+      <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+        <span style="font-size: 14px; font-weight: 600">Trace from a photo</span>
+        <span style="font-size: 12px; color: #4B5563">Snap an existing plan or fire-exit map and draw over it</span>
+      </div>
+    </div>
+
+    <div style="font-size: 12px; line-height: 1.45; color: #4B5563">Room names are what the homeowner will see on the coverage map, so use the names they use.</div>
+  </div>
+
+  <div style="padding: 10px 20px 24px; display: flex; gap: 10px">
+    <a href="T3-Equipment.dc.html" style="height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid #9AA6B2; color: #0F1B2D; text-decoration: none; font-size: 15px; font-weight: 600; display: flex; align-items: center">Back</a>
+    <a href="T4c-Phone.dc.html" style="flex-grow: 1; height: 52px; border-radius: 12px; background: #0B6E79; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">Next: test phone</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

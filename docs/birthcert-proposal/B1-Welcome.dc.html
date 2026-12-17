@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: app home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#005AFF}a:hover{color:#0046C7}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #001135; color: #12141A; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 40px 24px 0; display: flex; flex-direction: column; align-items: center; gap: 18px; color: #FFFFFF">
+  <svg aria-hidden="true" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#005AFF"/><rect x="26" y="18" width="38" height="50" rx="4" fill="#FFFFFF"/><path d="M33 30 H57 M33 38 H57 M33 46 H49" stroke="#B8CCFF" stroke-width="4" stroke-linecap="round"/><circle cx="62" cy="64" r="15" fill="#001135" stroke="#FFFFFF" stroke-width="3"/><path d="M55 63 a9 9 0 0 1 14 0 M58.5 67 a4 4 0 0 1 7 0" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg>
+  <div style="text-align: center; display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 24px; font-weight: 700">Corteca Birth Certificate</h1><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #C3CEE6">Opened from the "Birth Cert" icon on the home screen. Signed in with a Corteca account.</p></div>
+</div>
+<div style="padding: 36px 20px 0; display: flex; flex-direction: column; gap: 14px">
+  <a href="#" style="display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 16px; background: #FFFFFF; color: #12141A; text-decoration: none"><span style="width: 56px; height: 56px; border-radius: 14px; background: #E5EDFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#005AFF" stroke-width="2" stroke-linecap="round"><circle cx="15" cy="7" r="3.5"/><circle cx="6" cy="23" r="3.5"/><circle cx="24" cy="23" r="3.5"/><path d="M13 10 L8 20 M17 10 L22 20 M9.5 23 H20.5"/></svg></span><span style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">Network visualizer</b><span style="font-size: 13.5px; line-height: 1.4; color: #5B6270">The home's mesh, clients, AI analysis and troubleshooting (MCP).</span></span></a>
+  <a href="B2-Home.dc.html" style="display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 16px; background: #FFFFFF; color: #12141A; text-decoration: none"><span style="width: 56px; height: 56px; border-radius: 14px; background: #E5EDFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#005AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="17" height="22" rx="2"/><path d="M9 9 H18 M9 13 H18 M9 17 H14"/><circle cx="21" cy="21" r="5" fill="#FFFFFF"/><path d="M19 21 L20.5 22.5 L23.5 19.5"/></svg></span><span style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">Birth Cert</b><span style="font-size: 13.5px; line-height: 1.4; color: #5B6270">Create a home's installation certificate, or run a check-up.</span></span></a>
+</div>
+<div style="margin-top: auto; padding: 0 28px 30px; text-align: center; font-size: 12.5px; line-height: 1.5; color: #A9B8D8">Phones see only these two. Other dashboard pages say "Available on a computer".</div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

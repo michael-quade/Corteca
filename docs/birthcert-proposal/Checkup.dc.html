@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check-up report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #D5DBE1;border-radius:12px;background:#FFFFFF}
+.t th,.t td{padding:8px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #E4E8EC;font-size:13px;line-height:1.45}
+.t thead th{background:#0F1B2D;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:0.03em}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+code{font-family:ui-monospace,Menlo,monospace;font-size:0.92em;background:#E9EDF1;padding:1px 5px;border-radius:4px}
+</style>
+</helmet>
+<div style="width: 850px; height: 1360px; box-sizing: border-box; padding: 48px 52px; background: #FFFFFF; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 16px; border-bottom: 2px solid #0F1B2D">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0B6E79">Check-up report · not sealed</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 32px; line-height: 1.1">Check-up, 2 Mar 2027</h1>
+    <span style="font-size: 13.5px; color: #4B5563">123 Sample Street, Anytown · compared with certificate IBC-AABBCC001122, sealed 17 Dec 2026 · J. Rivera</span>
+  </div>
+  <div style="background: #FDF6E7; border: 1px solid #F0D79A; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px">
+    <b style="font-size: 15px">Changes since the install</b>
+    <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; line-height: 1.45; color: #2B3A4E"><li><b>Office Beacon moved:</b> Office → Living (Ground), 4.6 m.</li><li><b>2 rooms got worse:</b> Office 1,700 → 720 Mbps, Bedroom 1 170 → 60 Mbps link rate.</li><li><b>ER Beacon</b> wasn't checked; noted on the report.</li><li>All 3 Beacons online. Fiber level unchanged (−18.3 dBm).</li></ul>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13.5px">At install · Ground</b><svg role="img" aria-label="Coverage at install: all rooms good except Bedroom 1" width="340" height="260" viewBox="0 0 340 260" style="display: block; width: 100%; height: auto"><rect x="0" y="0" width="190" height="150" fill="#BFE6C9"/><rect x="190" y="0" width="150" height="100" fill="#BFE6C9"/><rect x="190" y="100" width="150" height="70" fill="#BFE6C9"/><rect x="0" y="150" width="120" height="110" fill="#F4C0B8"/><rect x="120" y="150" width="70" height="110" fill="#F6E3A8"/><rect x="190" y="170" width="150" height="90" fill="#BFE6C9"/><rect x="1.5" y="1.5" width="337" height="257" fill="none" stroke="#0F1B2D" stroke-width="3"/>
+<path d="M190 0 V260 M190 100 H340 M0 150 H190 M190 170 H340 M120 150 V260" stroke="#0F1B2D" stroke-width="2.5" fill="none"/>
+<g font-family="Inter, sans-serif" font-size="11" fill="#2B3A4E"><text x="12" y="22">Living</text><text x="200" y="22">Kitchen</text><text x="200" y="118">Office</text><text x="10" y="248">Bedroom 1</text><text x="128" y="248">Bath</text><text x="200" y="248">Bedroom 2</text></g><circle cx="95" cy="110" r="12" fill="#0F1B2D"/><text x="95" y="114" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">G</text><circle cx="250" cy="135" r="12" fill="#0F1B2D"/><text x="250" y="139" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">B</text></svg></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13.5px">Check-up · Ground</b><svg role="img" aria-label="Coverage at the check-up: the Office Beacon now in the living room; Office and Bedroom 1 weaker" width="340" height="260" viewBox="0 0 340 260" style="display: block; width: 100%; height: auto"><rect x="0" y="0" width="190" height="150" fill="#BFE6C9"/><rect x="190" y="0" width="150" height="100" fill="#BFE6C9"/><rect x="190" y="100" width="150" height="70" fill="#F6E3A8"/><rect x="0" y="150" width="120" height="110" fill="#F4C0B8"/><rect x="120" y="150" width="70" height="110" fill="#F6E3A8"/><rect x="190" y="170" width="150" height="90" fill="#F6E3A8"/><rect x="1.5" y="1.5" width="337" height="257" fill="none" stroke="#0F1B2D" stroke-width="3"/>
+<path d="M190 0 V260 M190 100 H340 M0 150 H190 M190 170 H340 M120 150 V260" stroke="#0F1B2D" stroke-width="2.5" fill="none"/>
+<g font-family="Inter, sans-serif" font-size="11" fill="#2B3A4E"><text x="12" y="22">Living</text><text x="200" y="22">Kitchen</text><text x="200" y="118">Office</text><text x="10" y="248">Bedroom 1</text><text x="128" y="248">Bath</text><text x="200" y="248">Bedroom 2</text></g><circle cx="95" cy="110" r="12" fill="#0F1B2D"/><text x="95" y="114" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">G</text><circle cx="150" cy="118" r="12" fill="#B45309"/><text x="150" y="122" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">B</text></svg></div>
+  </div>
+  <div style="display: flex; gap: 16px; font-size: 12px; color: #4B5563"><span><span style="display: inline-block; width: 10px; height: 10px; background: #BFE6C9; margin-right: 5px"></span>Meets 600 Mbps</span><span><span style="display: inline-block; width: 10px; height: 10px; background: #F6E3A8; margin-right: 5px"></span>Close</span><span><span style="display: inline-block; width: 10px; height: 10px; background: #F4C0B8; margin-right: 5px"></span>Below target</span><span>G gateway · B Beacon (orange = moved)</span></div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px">Rooms, link rate in Mbps</h2>
+    <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 30%">Room</th><th scope="col" style="width: 20%">At install</th><th scope="col" style="width: 20%">Check-up</th><th scope="col" style="width: 30%">Result</th></tr></thead><tbody><tr><th scope="row">Living</th><td>1,900</td><td>2,000</td><td style="color: #15803D; font-weight: 600">Held up</td></tr><tr><th scope="row">Kitchen</th><td>1,300</td><td>1,250</td><td style="color: #15803D; font-weight: 600">Held up</td></tr><tr><th scope="row">Office</th><td>1,700</td><td>720</td><td style="color: #B45309; font-weight: 600">Worse</td></tr><tr><th scope="row">Bedroom 2</th><td>860</td><td>610</td><td style="color: #15803D; font-weight: 600">Held up</td></tr><tr><th scope="row">Bath</th><td>640</td><td>600</td><td style="color: #15803D; font-weight: 600">Held up</td></tr><tr><th scope="row">Bedroom 1</th><td>170</td><td>60</td><td style="color: #B45309; font-weight: 600">Worse · below target</td></tr></tbody></table>
+    <span style="font-size: 12px; color: #4B5563">A room is flagged when it drops at least 30% and is now below target or at half its install value.</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px">Device placement and backhaul</h2>
+    <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 26%">Device</th><th scope="col" style="width: 32%">Placement</th><th scope="col" style="width: 21%">Backhaul at install</th><th scope="col" style="width: 21%">Today</th></tr></thead><tbody><tr><th scope="row">Gateway</th><td>Same spot</td><td>—</td><td>Online</td></tr><tr><th scope="row">Office · Beacon 19.1</th><td style="color: #B45309; font-weight: 600">Moved: Office → Living (Ground)</td><td>6 GHz · 2.4 Gbps</td><td>6 GHz · 3.1 Gbps</td></tr><tr><th scope="row">ER · Beacon 19.1</th><td>Not checked</td><td>Ethernet · 1 Gbps</td><td>Ethernet · 1 Gbps</td></tr></tbody></table>
+  </div>
+  <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid #E4E8EC; font-size: 12px; line-height: 1.45; color: #4B5563">Check-ups are saved beside the certificate and aren't sealed. The sealed certificate is unchanged.</div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":850,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

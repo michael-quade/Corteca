@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: test phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #0F1B2D; color: #FFFFFF; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 17px; font-weight: 600">Test phone</span><span style="font-size: 13px; color: #B8C4D0">123 Sample St</span></div>
+    <div style="font-size: 13px; color: #C9D3DD">Step 4 of 7 · Pick this phone once</div>
+    <div style="display: flex; gap: 4px"><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #5CC8D1"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span><span style="flex: 1; height: 4px; border-radius: 2px; background: #33445A"></span></div>
+  </div>
+
+  <div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1">
+    <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #2B3A4E">Connect this phone to the customer's WiFi, then pick it. The gateway measures the walk test for this phone; the dashboard only sees the home's public address, so it can't tell which device is yours.</p>
+    <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 13px; font-weight: 600">Devices on the home WiFi</span><button style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #9AA6B2; background: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 600; color: #0F1B2D">Refresh</button></div>
+    <div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; overflow: hidden"><label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; border-bottom: 1px solid #E4E8EC; background: #E6F4F5; "><input type="radio" name="phone" checked style="width: 20px; height: 20px; accent-color: #0B6E79"><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14.5px">Galaxy S24 Ultra</b><span style="font-size: 12.5px; color: #4B5563">5 GHz · −52 dBm · just reconnected</span></span></label><label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; border-bottom: 1px solid #E4E8EC; "><input type="radio" name="phone" style="width: 20px; height: 20px; accent-color: #0B6E79"><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14.5px">Living room TV</b><span style="font-size: 12.5px; color: #4B5563">5 GHz · −61 dBm</span></span></label><label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; border-bottom: 1px solid #E4E8EC; "><input type="radio" name="phone" style="width: 20px; height: 20px; accent-color: #0B6E79"><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14.5px">iPad</b><span style="font-size: 12.5px; color: #4B5563">2.4 GHz · −70 dBm</span></span></label><label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; "><input type="radio" name="phone" style="width: 20px; height: 20px; accent-color: #0B6E79"><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14.5px">Unnamed device</b><span style="font-size: 12.5px; color: #4B5563">5 GHz · −58 dBm</span></span></label></div>
+    <div style="font-size: 12.5px; line-height: 1.45; color: #4B5563">Not sure which is yours? Turn this phone's WiFi off and on again, then tap Refresh: it moves to the top. Beacons' own backhaul stations are left out of the list.</div>
+  </div>
+  <div style="padding: 10px 20px 24px; display: flex; gap: 10px; border-top: 1px solid #E4E8EC; background: #FFFFFF">
+    <a href="T4-FloorPlan.dc.html" style="height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid #9AA6B2; color: #0F1B2D; text-decoration: none; font-size: 15px; font-weight: 600; display: flex; align-items: center">Back</a>
+    <a href="T5-WalkTest.dc.html" style="flex-grow: 1; height: 52px; border-radius: 12px; background: #0B6E79; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">Next: walk test</a>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

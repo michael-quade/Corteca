@@ -1,0 +1,349 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-16T14:36:41Z"
+  },
+  "title": "Installation Birth Certificate proposal",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1400,
+      "title": "Overview"
+    },
+    "Features.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 1760,
+      "title": "Feature map"
+    },
+    "T2-Site.dc.html": {
+      "x": 470,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A1 \u00b7 Site & address",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T3-Equipment.dc.html": {
+      "x": 940,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A2 \u00b7 Equipment & photos",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T4-FloorPlan.dc.html": {
+      "x": 1410,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A3 \u00b7 Floor plan",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T4b-AddFloor.dc.html": {
+      "x": 1880,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A3b \u00b7 Add a floor",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T5-WalkTest.dc.html": {
+      "x": 2820,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A5 \u00b7 Walk test",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T6-Coverage.dc.html": {
+      "x": 3290,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A6 \u00b7 Coverage",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T7-SignOff.dc.html": {
+      "x": 3760,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A7 \u00b7 Sign-off & seal",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "Certificate.dc.html": {
+      "x": 0,
+      "y": 3700,
+      "w": 850,
+      "h": 1150,
+      "title": "The certificate (printed copy)"
+    },
+    "Checkup.dc.html": {
+      "x": 930,
+      "y": 3700,
+      "w": 850,
+      "h": 1360,
+      "title": "Check-up report"
+    },
+    "Architecture.dc.html": {
+      "x": 0,
+      "y": 5550,
+      "w": 1440,
+      "h": 920,
+      "title": "Architecture"
+    },
+    "Access.dc.html": {
+      "x": 1520,
+      "y": 5550,
+      "w": 1280,
+      "h": 1400,
+      "title": "Who can do what"
+    },
+    "Build.dc.html": {
+      "x": 2880,
+      "y": 5550,
+      "w": 1280,
+      "h": 1500,
+      "title": "Status, measurements & open questions"
+    },
+    "T8-Sealed.dc.html": {
+      "x": 4230,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A \u00b7 Sealed",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "Export.dc.html": {
+      "x": 4240,
+      "y": 5550,
+      "w": 1280,
+      "h": 1200,
+      "title": "Records, history & print"
+    },
+    "B1-Welcome.dc.html": {
+      "x": 0,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B \u00b7 App home: two choices",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B3-Site.dc.html": {
+      "x": 940,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B1 \u00b7 Confirm address",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B4-Photos.dc.html": {
+      "x": 1410,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B2 \u00b7 Gateway photos",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B5-Beacon.dc.html": {
+      "x": 1880,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B3 \u00b7 Where is the Office Beacon?",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B6-Floors.dc.html": {
+      "x": 2350,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B4 \u00b7 Sketch the floors",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B7-WalkTest.dc.html": {
+      "x": 3290,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B6 \u00b7 Walk test",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B8-Coverage.dc.html": {
+      "x": 3760,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B7 \u00b7 Coverage",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B9-SignOff.dc.html": {
+      "x": 4230,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B8 \u00b7 Customer sign-off",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B10-Sealed.dc.html": {
+      "x": 4700,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B9 \u00b7 Sealed",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T0-Home.dc.html": {
+      "x": 0,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A \u00b7 This home",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T4c-Phone.dc.html": {
+      "x": 2350,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A4 \u00b7 Test phone",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "T9-Placement.dc.html": {
+      "x": 4700,
+      "y": 2480,
+      "w": 390,
+      "h": 844,
+      "title": "A \u00b7 Check-up: placement",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B2-Home.dc.html": {
+      "x": 470,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B \u00b7 This home",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B6b-Phone.dc.html": {
+      "x": 2820,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B5 \u00b7 Test phone",
+      "radius": 28,
+      "is_interactive": true
+    },
+    "B11-Placement.dc.html": {
+      "x": 5170,
+      "y": 7470,
+      "w": 390,
+      "h": 844,
+      "title": "B \u00b7 Check-up: placement",
+      "radius": 28,
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Features.dc.html",
+    "T0-Home.dc.html",
+    "T2-Site.dc.html",
+    "T3-Equipment.dc.html",
+    "T4-FloorPlan.dc.html",
+    "T4b-AddFloor.dc.html",
+    "T4c-Phone.dc.html",
+    "T5-WalkTest.dc.html",
+    "T6-Coverage.dc.html",
+    "T7-SignOff.dc.html",
+    "T8-Sealed.dc.html",
+    "T9-Placement.dc.html",
+    "Certificate.dc.html",
+    "Checkup.dc.html",
+    "Architecture.dc.html",
+    "Access.dc.html",
+    "Build.dc.html",
+    "Export.dc.html",
+    "B1-Welcome.dc.html",
+    "B2-Home.dc.html",
+    "B3-Site.dc.html",
+    "B4-Photos.dc.html",
+    "B5-Beacon.dc.html",
+    "B6-Floors.dc.html",
+    "B6b-Phone.dc.html",
+    "B7-WalkTest.dc.html",
+    "B8-Coverage.dc.html",
+    "B9-SignOff.dc.html",
+    "B10-Sealed.dc.html",
+    "B11-Placement.dc.html"
+  ],
+  "notes": {
+    "t_flow": {
+      "x": 0,
+      "y": 2240,
+      "text": "Technician flow, option A: field tool (not built)",
+      "kind": "title1",
+      "maxW": 5090
+    },
+    "t_cert": {
+      "x": 0,
+      "y": 3460,
+      "text": "The certificate and the check-up report",
+      "kind": "title1",
+      "maxW": 1780
+    },
+    "t_how": {
+      "x": 0,
+      "y": 5310,
+      "text": "How it works",
+      "kind": "title1",
+      "maxW": 5520
+    },
+    "t_flowb": {
+      "x": 0,
+      "y": 7230,
+      "text": "Technician flow, option B: Nokia WiFi app style (built)",
+      "kind": "title1",
+      "maxW": 5560
+    },
+    "n_flowb": {
+      "x": 5640,
+      "y": 7470,
+      "w": 380,
+      "fill": "blue",
+      "size": "m",
+      "text": "Option B was chosen and built: it's /install in the Corteca dashboard, and the home-screen app's Birth Cert choice. These screens follow the shipped flow and wording, with sample data.\n\nOption A is kept for comparison and wasn't built. Both rows show the same steps: this home, site, equipment, floor plan, test phone, walk test, coverage, sign-off, sealed, and the check-up's placement step."
+    }
+  },
+  "designSystems": []
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+
+</style>
+</helmet>
+<div style="width: 1440px; height: 920px; box-sizing: border-box; padding: 56px 64px; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 26px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B6E79">4 · How it works</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 44px; line-height: 1.05">Architecture</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #2B3A4E">Everything runs in the dashboard. The gateway is only read, over USP through Corteca; tokens and keys stay on the server.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: 1fr 96px 1.15fr 96px 1fr; align-items: stretch">
+    <div style="background: #E9EDF1; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4B5563">Browsers</div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Technician's phone</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">The home-screen app at /install. Camera photos shrunk in the browser, floor-plan editor, signature pad, and a small filler download during each test point.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Computer</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">The MCP visualizer opens Birth Cert in a panel over the page. Installation certificates: list, per-home page, seal check, Print / PDF.</span></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 96px"><span style="font-size: 12px; color: #4B5563; text-align: center">HTTPS · signed in</span><svg aria-hidden="true" width="64" height="12" viewBox="0 0 64 12"><path d="M0 6 H56" stroke="#4B5563" stroke-width="2"/><path d="M54 1 L63 6 L54 11 Z" fill="#4B5563"/></svg><svg aria-hidden="true" width="64" height="12" viewBox="0 0 64 12"><path d="M8 6 H64" stroke="#4B5563" stroke-width="2"/><path d="M10 1 L1 6 L10 11 Z" fill="#4B5563"/></svg><span style="font-size: 12px; color: #4B5563; text-align: center">pages, results</span></div><div style="background: #DCEFF1; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4B5563">Corteca dashboard · Next.js on Vercel</div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Pages</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">/install (flow), /certificates, /certificates/[id], …/print, …/checkups/[id]</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">API routes</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">/api/birthcert/*: start, certificates, retire, discard. /api/install/*: record, devices, photos, stations, sample, points, traffic, seal, finish.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Plans, seal and check-up</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">Floor plans drawn on the server (SVG + heatmap PNG). SHA-256 manifest and seal. Check-up comparison with the install.</span></div></div><div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 96px"><span style="font-size: 12px; color: #4B5563; text-align: center">user's token</span><svg aria-hidden="true" width="64" height="12" viewBox="0 0 64 12"><path d="M0 6 H56" stroke="#4B5563" stroke-width="2"/><path d="M54 1 L63 6 L54 11 Z" fill="#4B5563"/></svg><svg aria-hidden="true" width="64" height="12" viewBox="0 0 64 12"><path d="M8 6 H64" stroke="#4B5563" stroke-width="2"/><path d="M10 1 L1 6 L10 11 Z" fill="#4B5563"/></svg><span style="font-size: 12px; color: #4B5563; text-align: center">values</span></div><div style="background: #E9EDF1; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4B5563">Corteca · Nokia</div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">USP data model reads</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">Through Corteca's API with the user's token: DeviceInfo, WiFi Data Elements (devices, backhaul, stations, radios), Optical, the LAN device map (nicknames).</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Home gateway</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">The EasyMesh controller: one read covers every Beacon. Nothing is installed or written.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Subscribers and clients</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">Customer search to pick the home; the members list names the phones.</span></div></div>
+  </div>
+  <div style="display: grid; grid-template-columns: 1fr 96px 1.15fr 96px 1fr; align-items: start">
+    <div></div><div></div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><svg aria-hidden="true" width="12" height="34" viewBox="0 0 12 34"><path d="M6 0 V26" stroke="#4B5563" stroke-width="2"/><path d="M1 24 L6 33 L11 24 Z" fill="#4B5563"/></svg><div style="width: 100%"><div style="background: #E9EDF1; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4B5563">Database</div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 5px"><b style="font-size: 15px">Neon Postgres</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">birthcert, birthcert_revisions, birthcert_files (photos, plans, signature as bytea), birthcert_audit, birthcert_checkups.</span></div></div></div></div>
+    <div></div><div></div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

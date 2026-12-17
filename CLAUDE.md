@@ -202,7 +202,7 @@ Technicians add the site to their phone's home screen as **"Corteca Birth Certif
 
 ### Installation certificate (Birth Cert)
 
-Ported from the gateway-container prototype (`/home/mquade/BirthCert`, on hold; design in its `docs/proposal/`). Decisions:
+Ported from the gateway-container prototype (`/home/mquade/BirthCert`, on hold; design in its `docs/proposal/`). The updated proposal canvas (both phone styles, aligned with what shipped) is copied in `docs/birthcert-proposal/` (claude.ai/artifact/NANrJs78yYCt1TTWN4M2pa is the source). Decisions:
 - 2026-12-16: option B screens (Nokia WiFi app style); Neon free plan; browser print for PDF; no server-key signature; Home Agent homes excluded.
 - 2026-12-17 rework: no technician or homeowner links or QR codes. **Anyone signed in** can create a home's certificate if it has none. Once sealed, a **check-up** re-checks device placement and coverage. Check-ups are **not sealed**. History is looked up in the app (desktop and phone).
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who can do what</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B6E79}a:hover{color:#08505A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #D5DBE1;border-radius:12px;background:#FFFFFF}
+.t th,.t td{padding:11px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #E4E8EC;font-size:14px;line-height:1.45}
+.t thead th{background:#0F1B2D;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:0.03em}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+code{font-family:ui-monospace,Menlo,monospace;font-size:0.92em;background:#E9EDF1;padding:1px 5px;border-radius:4px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1400px; box-sizing: border-box; padding: 64px 80px; background: #F3F5F7; color: #0F1B2D; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #0B6E79">4 · How it works</div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 44px; line-height: 1.05">Who can do what</h1>
+    <p style="margin: 0; max-width: 940px; font-size: 18px; line-height: 1.5; color: #2B3A4E">There are no install codes or technician links. Anyone signed in to the dashboard can work on a home, one person at a time.</p>
+  </div>
+  <table class="t" style="width: 100%"><thead><tr><th scope="col" style="width: 16%">Who</th><th scope="col" style="width: 30%">How they get in</th><th scope="col" style="width: 30%">Can</th><th scope="col" style="width: 24%">Cannot</th></tr></thead><tbody><tr><th scope="row">Signed-in user, computer</th><td>Site password, then their own Corteca login (or a shared one). Birth Cert opens from the MCP visualizer: the top bar's Birth Cert button or the Network summary row.</td><td>Create, continue and seal a certificate; start check-ups; discard; retire; view history; print.</td><td>Change a sealed certificate or delete one.</td></tr><tr><th scope="row">Signed-in user, phone app</th><td>The same logins, in the home-screen app. It opens to two choices: Network visualizer or Birth Cert.</td><td>The same as on a computer.</td><td>Open other dashboard pages without "Open this page anyway" (one page at a time, not remembered).</td></tr><tr><th scope="row">Customer</th><td>No login. Confirms and signs on the technician's phone.</td><td>See the coverage map with the technician; ask the provider for a copy or for photos to be deleted.</td><td>See the record online.</td></tr><tr><th scope="row">Dashboard server</th><td>Holds the Corteca token, the reading-signing key and the database connection.</td><td>Read the gateway over USP with the user's token; sign each walk-test reading; seal.</td><td>Write anything to the gateway.</td></tr></tbody></table>
+  <div style="display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">An install, step by step</h2><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px"><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><b style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; color: #0B6E79">1</b><b style="font-size: 15px">Pick the home</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">In the MCP visualizer or the phone app.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><b style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; color: #0B6E79">2</b><b style="font-size: 15px">Create</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">Reads the gateway and Beacons over USP. Home Agent homes are refused.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><b style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; color: #0B6E79">3</b><b style="font-size: 15px">One at a time</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">A tab holds it open. Others see who and since when, and can take over. Idle 30 min = free.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><b style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; color: #0B6E79">4</b><b style="font-size: 15px">Seal</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">The lock is released and the certificate can't change.</span></div><div style="background: #FFFFFF; border: 1px solid #D5DBE1; border-radius: 14px; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px"><b style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; color: #0B6E79">5</b><b style="font-size: 15px">Later</b><span style="font-size: 13px; line-height: 1.45; color: #2B3A4E">A check-up, or start over: discard or retire.</span></div></div></div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Security</h2><ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.5; color: #2B3A4E"><li><b style="color: #0F1B2D">Server side only.</b> Corteca tokens and the signing key never reach the browser; every gateway read goes through the dashboard's API routes.</li><li><b style="color: #0F1B2D">Signed readings.</b> Each walk-test reading is signed by the server, so points can't be typed in.</li><li><b style="color: #0F1B2D">Lock.</b> Every write carries the tab's lock id; a write after a take-over is refused.</li><li><b style="color: #0F1B2D">Audit log.</b> Every action, with time and user, is part of the seal.</li><li><b style="color: #0F1B2D">Phone subset is convenience, not security.</b> "Request desktop site" gets past it; everyone has signed in anyway.</li></ul></div>
+    <div style="display: flex; flex-direction: column; gap: 10px"><h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px">Starting over and privacy</h2><ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.5; color: #2B3A4E"><li><b style="color: #0F1B2D">Discard an install</b> (not sealed): deletes the draft, its photos and audit log; the home offers Create again.</li><li><b style="color: #0F1B2D">Discard a check-up</b> (not finished): deletes it and notes it in the certificate's audit log.</li><li><b style="color: #0F1B2D">Retire a certificate</b> (sealed): asks why; it stays readable with its seal and check-ups. The home's next one is IBC-…-2.</li><li><b style="color: #0F1B2D">Never deleted:</b> a sealed certificate or a finished check-up.</li><li><b style="color: #0F1B2D">Photos:</b> equipment only. One deleted on request shows as "deleted" and the seal still verifies.</li></ul></div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
