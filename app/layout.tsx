@@ -11,8 +11,14 @@ export const metadata: Metadata = {
   description: "Corteca Home Controller management",
   // Home-screen app (manifest: app/manifest.ts). iPhones read these instead of the manifest.
   appleWebApp: { capable: true, title: APP_SHORT_NAME, statusBarStyle: "default" },
+  // Browser tab: the dashboard's own icon (tab-icon.svg). The home-screen app keeps the Birth Cert
+  // icon (apple-touch-icon here, the manifest's icons on Android) — don't list those under `icon`.
   icons: {
-    icon: [{ url: "/app-icons/favicon-32.png", sizes: "32x32", type: "image/png" }, { url: "/app-icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    icon: [
+      { url: "/app-icons/tab-icon.svg", type: "image/svg+xml" },
+      { url: "/app-icons/tab-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/app-icons/tab-16.png", sizes: "16x16", type: "image/png" },
+    ],
     apple: [{ url: "/app-icons/apple-touch-icon.png", sizes: "180x180" }],
   },
 };

@@ -189,7 +189,7 @@ Checked on demo2 2026-12-03 (`web/lib/managementType.ts`). Corteca manages a dev
 
 Technicians add the site to their phone's home screen as **"Corteca Birth Certificate"** (label "Birth Cert"; `web/lib/appIdentity.ts`). It opens to two choices, the MCP visualizer (with the AI tools) and **Birth Cert**, with their own Corteca account or a shared one.
 - **Manifest:** `app/manifest.ts` → `/manifest.webmanifest`, standalone, start `/dashboard`. `middleware.ts` lets it past the gate, because browsers fetch it without cookies.
-- **Icons:** `public/app-icons/` (`icon.svg` source; 192 / 512, maskable 512, apple-touch 180, favicon 32, rendered in headless Chrome).
+- **Icons:** `public/app-icons/` (`icon.svg` source; 192 / 512, maskable 512, apple-touch 180, rendered in headless Chrome). The **browser tab** has its own icon (chosen 2026-12-23: a C with a dot and two WiFi arcs): `tab-icon.svg` source, `tab-16/32/48.png`, `public/favicon.ico` (16/32/48); `app/layout.tsx` lists only those under `icons.icon`, so desktop tabs never show the Birth Cert icon.
 - **Page settings:** `appleWebApp` + `themeColor` in `app/layout.tsx`.
 - **Offline:** no service worker; nothing works offline.
 - **iPhone sign-in:** an iPhone home-screen app keeps its own cookies, so it signs in once more.
