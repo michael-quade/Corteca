@@ -1,6 +1,6 @@
 # Corteca Home Controller API Reference
 
-**Version:** BBD Release 26.01 (March 2026)  
+**Version:** BBD Release 26.03 — External interfaces 3HH-16346-6003-DPZZA Issue 23 (November 2026)  
 **Base URL pattern:** `https://l1api.{instance}.homewifi.nokia.com`  
 **Swagger UI:** `https://edge.{instance}.homewifi.nokia.com/v3/swagger-ui/index.html`
 
@@ -50,7 +50,7 @@
 36. [Analytics Dashboard](#analytics-dashboard)
 37. [FCC Broadband Compliance](#fcc-broadband-compliance)
 38. [Backup & Restore](#backup--restore)
-39. [Firmware Upgrade](#firmware-upgrade)
+39. [Firmware Upgrade](#firmware-upgrade) · [Push Configuration File](#push-configuration-file)
 40. [Container Apps Management](#container-apps-management)
 41. [L2 API (Metrics, Alarms, Steering)](#l2-api)
 42. [Onboarding (Third-Party CPE)](#onboarding-third-party-cpe)
@@ -59,6 +59,9 @@
 45. [Fault Manager (Tenant Alarms)](#fault-manager-tenant-alarms)
 46. [Application Management (Container Registry)](#application-management-container-registry)
 47. [Proactive Engine](#proactive-engine)
+48. [Data Model Access (rest-usp)](#data-model-access-rest-usp)
+49. [Corteca AI MCP Server](#corteca-ai-mcp-server)
+50. [Other Operations](#other-operations) (deployment reports, offline data model, fiber, FWA, F-Secure, Home Agent processes, presence, rebranding, shards, custom metrics, bulk delete)
 
 ---
 
@@ -120,6 +123,19 @@ POST /auth/token
 
 ---
 
+### Backend access: client credentials (recommended by Nokia)
+
+```
+POST https://{auth-host}/sso/realms/{realm}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=api&client_secret={secret from Nokia}
+```
+
+Standard Keycloak token endpoint (demo2 realm: `nokiahwdemo2`). Reuse the token until it expires; don't call this from several threads at once. The password grant above is still supported but not recommended for backends; with it, use the refresh token instead of logging in again.
+
+---
+
 ## Rate Limiting
 
 - **200 API calls** per 5 minutes per user/tenant
@@ -170,6 +186,10 @@ POST /auth/token
 | proactive-engine | `proactive-engine` | Condition-based automation rules (e.g. auto-reboot) |
 | onboarding | `onboarding` | Third-party CPE onboarding transactions (Home Agent) |
 | usp-mqtt-logger | `usp-mqtt-logger` | Fetch device logs, async op status |
+| usp-operations | `usp-operations` | USP GET/SET/command operations run by campaigns |
+| device-catalogue | `device-catalogue` | Device software features per hardware/software id |
+| rest-usp | — (no Swagger) | Raw USP data model access: `/rest-usp/agents/{endpoint}/message` |
+| ai/mcp | — | Corteca AI MCP server (`/ai/mcp`) |
 
 ---
 
@@ -256,10 +276,12 @@ Returns: online/offline, software version, model (live, direct from device).
 ### Get device software features
 
 ```
-GET /software-features
+GET /hardwares/{hardware_identifier}/softwares/{software_identifier}
 ```
 
 **Swagger:** `device-catalogue#/Device Catalogue/getSoftwareFeatures`
+
+Take `hw_id` and `sw_id` from the device status call.
 
 Returns: speed test mode support, list of advanced features (`misc_feature`).
 
@@ -293,9 +315,9 @@ GET /devices/{deviceId}/system/info
 ### Change device friendly name
 
 ```
-PUT /networks/{homeWifiId}/member-profiles/{memberId}
-GET /networks/{homeWifiId}/member-profiles
-GET /networks/{homeWifiId}/member-profiles/{memberId}
+PUT /networks/{homeWifiId}/member_profiles/{memberId}
+GET /networks/{homeWifiId}/member_profiles
+GET /networks/{homeWifiId}/member_profiles/{memberId}
 ```
 
 **Swagger:** `station-profiles#/Station profile/networksHomeWifiIdMemberProfilesMemberIdPut`
@@ -354,15 +376,17 @@ GET /networks/{homeWifiId}/members
 **Swagger:** `home-hub#/Members/networksHomeWifiIdMembersGet`
 
 Returns online and offline stations with live RSSI, tx/rx rates.  
-For MLO stations: check `links` field — each link is an affiliated station.
+For MLO stations: check `links` field — each link is an affiliated station; show signal and live stats per link. The top-level signal is the best of the links.
+
+Also returns `paused` (internet blocked), WiFi capabilities decoded from the (Re)association request (USP devices with the capability data model), and `last_disconnected_reason_code` (IEEE 802.11 reason code; for an online device, the last disconnect; USP devices that send it).
 
 ---
 
 ### Get device profile (fingerprinting)
 
 ```
-GET /networks/{homeWifiId}/member-profiles
-GET /networks/{homeWifiId}/member-profiles/{memberId}
+GET /networks/{homeWifiId}/member_profiles
+GET /networks/{homeWifiId}/member_profiles/{memberId}
 ```
 
 **Swagger:** `station-profiles#/Station profile/networksHomeWifiIdMemberProfilesGet`
@@ -384,7 +408,7 @@ GET /networks/{homeWifiId}/member-profiles/{memberId}
 ### Change device friendly name or type
 
 ```
-PUT /networks/{homeWifiId}/member-profiles/{memberId}
+PUT /networks/{homeWifiId}/member_profiles/{memberId}
 ```
 
 **Swagger:** `station-profiles#/Station profile/networksHomeWifiIdMemberProfilesMemberIdPut`
@@ -464,7 +488,7 @@ Returns: client MAC, RSSI, MCS, physical rate, tx/rx bytes. *Home Agent integrat
 ### Get failing-to-connect devices
 
 ```
-GET /devices/{deviceId}/wifi/failed-stations
+GET /devices/{deviceId}/wifi/failed_stations
 ```
 
 **Swagger:** `device-hub#/Stations/devicesDeviceIdWifiFailedStationsGet`
@@ -532,14 +556,14 @@ PUT /speedtest/configs
 **Swagger:** `device-hub#/speedtest/speedtestConfigsGet` / `speedtestConfigsPut`
 
 **Config fields:** `mode` (none/ookla/mlab/tr-143), `host`, download/upload URLs, `time_duration` (TR-143).  
-Set `model: "RDOF"` for FCC compliance testing.
+Set `model: "RDOF"` for FCC compliance testing: several `server_config` objects allowed, `time_duration` 15 s (FCC: 10–15 s), `server_selection_time` ~50 s (picks the best server and covers slow test start).
 
 ---
 
 ### Get speed test mode on device
 
 ```
-GET /devices/{deviceId}/speedtest/params
+GET /devices/{deviceId}/speedtestparams
 ```
 
 **Swagger:** `device-hub#/Speed Test mode/devicesDeviceIdSpeedtestparamsGet`
@@ -642,10 +666,10 @@ DELETE /devices/{deviceId}/wifi/extender/{extenderId}
 ### Get modem/gateway association
 
 ```
-GET /networks/{homeWifiId}/gateway
+GET /devices/{deviceId}/gateway        # device-management
 ```
 
-**Swagger:** `home-hub#/Topology/networksHomeWifiIdGatewayGet`
+**Swagger:** `device-management#/Topology/devicesDeviceIdGatewayGet` (the 26.03 guide still names `home-hub#/Topology/networksHomeWifiIdGatewayGet`, which isn't in the live Swagger)
 
 Pass modem MAC → returns connected gateways. Pass gateway MAC → returns connected modem. *USP only.*
 
@@ -692,7 +716,7 @@ Set `Accept: text/csv` or `Accept: text/plain` header.
 ### Log session event (care agent session tracking)
 
 ```
-POST /networks/{homeWifiId}/activity
+POST /networks/{homeWifiId}/activity_traces/
 ```
 
 **Swagger:** `activity-log#/Networks/postNetworkActivity`
@@ -722,7 +746,7 @@ Limits: max 2 subscriptions, max 25 data model paths each. Rate-limited if > 3 e
 
 ```
 POST /networks/{homeWifiId}/logs           # initiate fetch
-GET  /networks/{homeWifiId}/logs/status    # poll status
+GET  /networks/{homeWifiId}/logs/{log_id}  # poll status: ONGOING / COMPLETED / FAILED
 ```
 
 **Swagger:** `activity-log#/Networks/postLogs` / `getLogsStatus`
@@ -808,7 +832,7 @@ GET /networks/{homeWifiId}/members
 ### Get single device detailed info
 
 ```
-GET /networks/{homeWifiId}/member-profiles/{memberId}
+GET /networks/{homeWifiId}/member_profiles/{memberId}
 ```
 
 **Swagger:** `station-profiles#/Station profile/networksHomeWifiIdMemberProfilesMemberIdGet`
@@ -844,7 +868,7 @@ PATCH /networks/{homeWifiId}/wifi/vaps
 ### Manage WiFi (SSID split, name, password)
 
 ```
-PATCH /networks/{homeWifiId}/main-wifi
+PATCH /networks/{homeWifiId}/main_wifi
 ```
 
 **Swagger:** `home-hub#/Main WiFi/networksHomeWifiIdMainWifiPatch`
@@ -896,7 +920,7 @@ Usually only the root needs to be reset. Extenders don't store much local data.
 ### Get firewall / parental control capability
 
 ```
-GET /firewall/capability
+GET /devices/{deviceId}/firewall/capability
 ```
 
 **Swagger:** `device-hub#/Firewall/getFirewallCapability`
@@ -973,7 +997,7 @@ GET   /networks/{homeWifiId}/members/{id}
 ### Historical WAN rates (broadband rates)
 
 ```
-GET /wan/rates
+GET /networks/{networkId}/wan/rate
 ```
 
 **Swagger:** `stats#/WAN Statistics/getWanRates`
@@ -985,24 +1009,24 @@ Query params: `from`, `to`, `interface` (USP only, for per-WAN filtering).
 ### Historical WAN usage (broadband usage)
 
 ```
-GET /wan/usage
+GET /networks/{networkId}/wan/usage
 ```
 
 **Swagger:** `stats#/WAN Statistics/getWanUsage`
 
-Returns aggregated Tx/Rx bytes for the period.
+Returns aggregated Tx/Rx (Kbytes) for the period; give the WAN interface name (Home Agent devices store only the INTERNET WAN). Fixed intervals (last hour/day/week/month): `stats#/WAN Statistics/networksNetworkIdWanUsageAggregatedPost`.
 
 ---
 
 ### Historical device usage
 
 ```
-GET /stations/usage
+GET /networks/{networkId}/members_usage
 ```
 
 **Swagger:** `stats#/Station Statistics/getAggregatedStationUsage`
 
-Returns aggregated traffic of all stations for the period.
+Returns aggregated traffic of all stations for the period. Fixed intervals: `stats#/Station Statistics/networksNetworkIdMembersUsageAggregatedPost`.
 
 ---
 
@@ -1013,7 +1037,7 @@ Returns aggregated traffic of all stations for the period.
 ### Live WLAN traffic per BSSID
 
 ```
-GET /devices/{deviceId}/wifi/vaps/stats
+GET /devices/{deviceId}/wifi/vaps_stats
 ```
 
 **Swagger:** `device-hub#/Virtual Access Points/devicesDeviceIdWifiVapsStatsGet`
@@ -1049,7 +1073,7 @@ GET /devices/{deviceId}/stations/usage
 | Get slice health | GET | `/networks/{homeWifiId}/slice/{sliceId}/status` | `...SliceSliceIdStatusGet` |
 | Get slice stations | GET | `/networks/{homeWifiId}/slice/{sliceId}/stations` | `...SliceSliceIdStationsGet` |
 | Get average latency | GET | `/networks/{homeWifiId}/slice/{sliceId}/latency` | `...SliceSliceIdLatencyGet` |
-| Get historical latency | GET | `/networks/{homeWifiId}/slice/{sliceId}/historical-latency` | `...SliceSliceIdHistoricalLatencyGet` |
+| Get historical latency | GET | `/networks/{homeWifiId}/slice/{sliceId}/historical_latency` | `...SliceSliceIdHistoricalLatencyGet` |
 
 > Create may take 2–3 minutes to respond.
 
@@ -1098,7 +1122,7 @@ Set `auto`, `channel`, and `htmode` together.
 ### Get channel utilization
 
 ```
-GET /devices/{deviceId}/wifi/radios/{radioId}/channel-utilization
+GET /devices/{deviceId}/wifi/radios/{radioId}/channel_utilization
 ```
 
 **Swagger:** `device-hub#/WiFi Radios/devicesDeviceIdWifiRadiosIdChannelUtilizationGet`
@@ -1124,7 +1148,7 @@ GET /devices/{deviceId}/wifi/interference
 ### Reset admin password (to sticker default)
 
 ```
-POST /devices/{deviceId}/router/ui/reset-password
+POST /devices/{deviceId}/router/ui/reset_password
 ```
 
 **Swagger:** `device-hub#/Router/devicesDeviceIdRouterUiResetPasswordPost`
@@ -1134,7 +1158,7 @@ POST /devices/{deviceId}/router/ui/reset-password
 ### Reset WiFi password (to sticker default)
 
 ```
-POST /devices/{deviceId}/wifi/vaps/{id}/reset-password
+POST /devices/{deviceId}/wifi/vaps/{id}/reset_password
 ```
 
 **Swagger:** `device-hub#/Virtual Access Points/devicesDeviceIdWifiVapsIdResetPasswordPost`
@@ -1144,7 +1168,7 @@ POST /devices/{deviceId}/wifi/vaps/{id}/reset-password
 ### Get SSID password policy
 
 ```
-GET /password-policy
+GET /devices/{deviceId}/password_policy
 ```
 
 **Swagger:** `device-hub#/Password Policy/getPasswordPolicy`
@@ -1160,7 +1184,7 @@ GET /password-policy
 ### Get count of provisioned devices
 
 ```
-GET /devices
+GET /devices/
 ```
 
 **Swagger:** `device-provisioning#/devices/devicesGet`
@@ -1170,7 +1194,7 @@ GET /devices
 ### Provision a single device
 
 ```
-PUT /devices/{deviceId}/credential
+POST /devices/{mac}
 ```
 
 **Swagger:** `device-provisioning#/devices/updateDeviceCredential`
@@ -1179,20 +1203,21 @@ PUT /devices/{deviceId}/credential
 
 | Field | Required | Notes |
 |---|---|---|
-| `mac` | Yes | Device MAC address |
+| `username` | Yes | Device MAC, uppercase hyphenated |
 | `password` | Conditional | Required unless TR-069 only |
 | `oui` | Conditional | Required for TR-069 |
 | `pc` (product class) | Conditional | Required for TR-069 |
-| `sn` (serial number) | Conditional | Required for TR-069; optional for pre-pairing |
-| `acs` | No | `true` only if TR-069 manager installed |
-| `derived` | No | `true` if Home Agent sends hashed password |
+| `sn` (serial number) | Conditional | Required for TR-069; needed for extender pre-pairing |
+| `shard_id`, `shard_assignment_reason` | No | Shard platforms only |
+
+**Query parameters:** `nwcc` (default `true`: add to Corteca), `acs` (default `false`: add to the TR-069 manager), `derive` (default `false`: hash the password).
 
 ---
 
 ### Bulk provision (CSV upload)
 
 ```
-PUT /provisioning/credentials
+POST /devices
 ```
 
 **Swagger:** `device-provisioning#/Provisioning/updateCredentials`
@@ -1202,7 +1227,7 @@ PUT /provisioning/credentials
 ### Bulk de-provision (CSV upload)
 
 ```
-DELETE /provisioning/credentials
+DELETE /devices
 ```
 
 **Swagger:** `device-provisioning#/Provisioning/deleteAllCredentials`
@@ -1212,17 +1237,19 @@ DELETE /provisioning/credentials
 ### Delete single device from provisioning list
 
 ```
-DELETE /provisioning/credentials/{deviceId}
+DELETE /devices/{mac}
 ```
 
 **Swagger:** `device-provisioning#/Provisioning/deleteCredentials`
+
+Query: `nwcc` (default `true`) and `acs` (default `false`) — both required; `force=true` disconnects MQTT immediately.
 
 ---
 
 ### Validate provisioning status
 
 ```
-POST /provisioning/validate
+POST /validate
 ```
 
 **Swagger:** `device-provisioning#/Provisioning/validateCredentials`
@@ -1234,12 +1261,12 @@ POST /provisioning/validate
 ### Change tenant ID of provisioned device
 
 ```
-PUT /devices/{deviceId}/tenant
+PATCH /devices/{mac}
 ```
 
 **Swagger:** `device-provisioning#/devices/updateTenantdevice`
 
-Header: `X-REALM_ID: <sourceTenant>`. Body: `{ "tenant_id": "<targetTenant>" }`.  
+Header: `X-REALM_ID: <sourceTenant>`. Body: `{ "tenant_id": "<targetTenant>", "shard_id": n, "shard_assignment_reason": "..." }`. Query `nwcc` / `acs`.  
 Pre-condition: no CustomerID associated.
 
 ---
@@ -1250,7 +1277,7 @@ Pre-condition: no CustomerID associated.
 GET /reports
 ```
 
-**Swagger:** `device-provisioning#/Reports/reportsGet`
+**Swagger:** `device-management#/Reports/reportsGet` (owner of the platform only; not for tenants on multi-tenant platforms)
 
 Returns CSV: `client_id`, `username`, `password`, `IP`, `port`, `created_at`.
 
@@ -1289,14 +1316,14 @@ POST /subscribers
 POST /subscribers/upload
 ```
 
-**Swagger:** `subscribers#/Subscribers/uploadSubscribers`
+**Swagger:** `subscribers#/Subscribers/uploadSubscribers` (CSV, multipart)
 
 ---
 
 ### Add device to existing home network
 
 ```
-PUT /subscribers/{uuid}
+PATCH /subscribers/{uuid}
 ```
 
 **Swagger:** `subscribers#/subscribers/updatesSubscription`
@@ -1306,7 +1333,7 @@ PUT /subscribers/{uuid}
 ### Get CustomerID by device MAC
 
 ```
-GET /subscribers/network/{networkId}
+GET /subscribers?network_id={networkId}
 ```
 
 **Swagger:** `subscribers#/Subscribers/getSubscriberByNetworkId`
@@ -1326,7 +1353,7 @@ GET /subscribers/{uuid}
 ### Update CustomerID or add devices
 
 ```
-PUT /subscribers/{uuid}/update
+PUT /subscribers
 ```
 
 **Swagger:** `subscribers#/Subscribers/updateSubscriber`
@@ -1346,7 +1373,7 @@ DELETE /subscribers/{uuid}
 ### Bulk delete subscribers (CSV)
 
 ```
-POST /subscribers/bulk-dissociation
+DELETE /subscribers/upload
 ```
 
 **Swagger:** `subscribers#/Subscribers/bulkDissociation`
@@ -1370,7 +1397,7 @@ If `deviceId` is root, all extenders are also removed.
 ### De-associate all devices from CustomerID
 
 ```
-DELETE /subscribers/{uuid}/topology
+DELETE /subscribers/{uuid}/devices
 ```
 
 **Swagger:** `subscribers#/Subscribers/deletesTopologyAndDevicesOfTheSubscriber`
@@ -1408,7 +1435,7 @@ Query param: `factory_reset=true`.
 ### Check if device is claimed
 
 ```
-GET /subscribers/device/{deviceId}/status
+GET /subscribers/claimable_devices/{deviceId}
 ```
 
 **Swagger:** `subscribers#/Subscribers/getDeviceAssociationStatus`
@@ -1420,10 +1447,10 @@ Can be called **without an access token**. Returns only claimed/unclaimed, no su
 ### Associate device to end-user account (claim)
 
 ```
-POST /subscribers/claim
+POST /subscribers/{uuid}/claim
 ```
 
-**Swagger:** `subscribers#/Subscribers/...`
+**Swagger:** `subscribers#/Claim/claimDevice`
 
 Called by mobile app after account creation and email verification.
 
@@ -1460,6 +1487,15 @@ PUT    /schedules/{schedule_id}/pause      # pause or unpause (body: {"pause": t
 | `events` | Trigger on device events: `["NEW_DEVICE"]` |
 | `apply_on_boot` | Apply when device boots |
 | `duration_in_hours` | Campaign window duration |
+| `repeat` | Event-based: `true` = run on every matching event; `false` = run once per device until it completes |
+| `repeat_on_bootstrap` | Event-based: run again on every bootstrap event |
+| `batch_size`, `action_timeout_in_sec` | Throttling |
+
+**Actions and `action_data`:** `INSTALL_CONTAINER` (`app_uuid`, `version`), `UNINSTALL_CONTAINER` (`app_uuid`), `SET_STATE_CONTAINER` (`app_uuid`, `state` Idle/Active), `UPDATE_FIRMWARE` (`provisioned_id(s)`, `models`, `firmware_versions`, `to_version`, `activate_immediately`, `firmware_bank`, `coordinated_download`), `PUSH_CONFIGURATION` (`provisioned_id`, `models`, `firmware_versions`, `version`), JavaScript (`provisioned_ids`, `input_text`), USP operation (operation id).
+
+**Coordinated firmware upgrade** (whole home at once, leaves before root, download and activate at different times): first create a hidden `ACTIVATE_FIRMWARE` schedule (`multistage_schedule: true`, `stage_name: "activate"`, `previous_stage_name: "download"`, `hidden: true`), then the `UPDATE_FIRMWARE` schedule (`stage_name: "download"`, `activate_immediately: false`, `coordinated_download: true`, `additional_schedules: [<activate schedule id>]`). Use the download schedule for stats, trends and reports.
+
+Campaigns are USP only. Provisioned ids come from `upgrader` `/provision` (see [Firmware Upgrade](#firmware-upgrade)) or `extension-management` `/provision`.
 
 **Campaign types:** firmware upgrade, configuration push, JavaScript scripting (zero-touch onboarding), RDOF speed testing.
 
@@ -1492,30 +1528,81 @@ POST /configs                              # create scheduler config (e.g. laten
 
 **Microservice:** `auth`
 
-*Keycloak-based subscriber (end-user) accounts.*
+*Keycloak-based subscriber (end-user) accounts. Mainly used by the Nokia WiFi mobile app.*
 
-| Action | Swagger |
-|---|---|
-| Create subscriber account | `auth#/credentials/createCredentials` |
-| Reset subscriber password | `auth#/credentials/resetPassword` |
-| Update subscriber account | `auth#/credentials/updateCredentials` |
-| Delete subscriber account | `auth#/credentials/deleteCredentials` |
-| Get credentials from UUID | `auth#/credentials/getsCredentialsByUserUuid` |
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| Create subscriber account | POST | `/credentials/subscribers` | `auth#/credentials/newSubscribersCredentials` |
+| Reset subscriber password (email link) | PUT | `/credentials/reset-password` | `auth#/credentials/resetPassword` |
+| Update name / email / password | PATCH | `/credentials/{user_uuid}` | `auth#/Credentials/changesCredentials` |
+| Delete subscriber account | DELETE | `/credentials/{user_uuid}` | `auth#/credentials/deletesCredentials` |
+| Get credentials from UUID | GET | `/credentials/{user_uuid}` | `auth#/credentials/getsCredentialsByUserUuid` |
 
 ---
 
 ## Kafka Data Ingestion
 
-**Microservice:** `data-ingestion`
+**Microservice:** `data-ingestion` (service `hw-data-ingestion`)
 
-*Only available if the operator has enabled this feature.*
+*Optional service; not on every (multi-tenant) platform. Ask Nokia to enable it. Corteca is the Kafka **producer**; the operator's system is a plain Kafka consumer.*
 
-| Action | Method | Swagger |
+These calls switch the feed **per tenant and topic** on the producer side. The tenant comes from the bearer token (no tenant header). They do not create Kafka ACLs or consumer groups.
+
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| List topics this deployment allows | GET | `/data-ingestion/subscribe/topics` | `data-ingestion#/Data Ingestion/getAvailableTopics` |
+| List topics the tenant is subscribed to | GET | `/data-ingestion/subscribe` | `data-ingestion#/Data Ingestion/getSubscribedTopics` |
+| Subscribe (start publishing) | POST | `/data-ingestion/subscribe` | `data-ingestion#/Data Ingestion/subscribeDataIngestion` |
+| Unsubscribe (stop publishing) | POST | `/data-ingestion/unsubscribe` | `data-ingestion#/Data Ingestion/unsubscribeDataIngestion` |
+
+**Subscribe / unsubscribe body:**
+
+```json
+{ "topics": ["network-alarms", "l1-events", "station-info"] }
+```
+
+Responses: `200` accepted, `401` bad token, `500` `{ "message": "..." }`. The GET calls return `{ "topics": [...] }`.
+
+Subscribing has no effect if the flow is switched off at deployment level (`DATAINGESTION_*_ENABLED=false`), or if the topic is not in `AVAILABLE_TOPICS`.
+
+### Topics
+
+| Topic (default name) | Env override | Carries |
 |---|---|---|
-| List supported topics | GET | `data-ingestion#/subscribe/getAvailableTopics` |
-| Subscribe to topic | POST | `data-ingestion#/Data Ingestion/subscribeDataIngestion` |
-| List subscribed topics | GET | `data-ingestion#/Data Ingestion/unsubscribeDataIngestion` |
-| Unsubscribe from topic | DELETE | `data-ingestion#/Data Ingestion/unsubscribeDataIngestion` |
+| `nokia-device-metrics` | `KAFKA_LIVE_DATA_TOPIC` | Periodic AP metrics: radios, STAs, channels, geo, MLO radios |
+| `network-alarms` | `KAFKA_LIVE_NETWORK_ALARM_TOPIC` | Device / network alarms |
+| `station-info` | `KAFKA_LIVE_STATION_INFO_TOPIC` | Station `associated` / `disassociated` / `fp_change` / `ip_changed` |
+| `l1-events` | `KAFKA_LIVE_L1_EVENTS_TOPIC` | L1 activity log (API and CPE operations) |
+| `l2-events` | `KAFKA_LIVE_L2_EVENTS_TOPIC` | L2 WiFi optimization / configuration events |
+| `l1-custom-events` | `KAFKA_LIVE_CUSTOM_EVENTS_TOPIC` | Operator-defined USP value-change events |
+| `network-custom-alarms` | `KAFKA_LIVE_CUSTOM_ALARM_TOPIC` | Operator-defined USP threshold alarms |
+| `custom-bulk` | `KAFKA_LIVE_CUSTOM_BULK_EVENTS_TOPIC` | Operator-defined USP bulk data |
+| `network-history` | `KAFKA_LIVE_NETWORK_HISTORY_TOPIC` | Network history messages |
+| `slice_latency_reports` | `KAFKA_LIVE_SLICE_LATENCY_REPORT_TOPIC` | Network-slice station latency |
+| `slice-health-status-change` | `KAFKA_LIVE_SLICE_HEALTH_STATUS_TOPIC` | Network-slice health changes |
+
+Topics are shared across tenants (not tenant-prefixed); identity is in the payload: `tenantId` / `tenant_id`, `subscriberId` / `uuid`, a device MAC field (`deviceId`, `mac_address`, `primMacAddress`, `network_id`…), and `serialNumber` (always present, `null` unless `ENABLE_SERIAL_NUMBER_IN_TOPICS=true` and resolvable).
+
+### Main payload fields
+
+| Topic | Fields |
+|---|---|
+| `network-alarms`, `network-custom-alarms` | `deviceId`, `entity`, `category`, `severity`, `message`, `createdTime`, `updatedTime`, `tenantId`, `subscriberId`, `serialNumber` |
+| `l1-events` | `date`, `traceId`, `networkId`, `deviceId`, `memberId`, `service`, `operation`, `status`, `origin {id, type}`, `data`, `responseData`, `tenantId`, `subscriberId`, `serialNumber` |
+| `l2-events` | `primMacAddress`, `bssid`, `messageType`, `tags`, `message`, `timeStamp`, `tenantId`, `subscriberId`, `serialNumber` |
+| `nokia-device-metrics` | `tenantId`, `subscriberId`, `mac_address`, `sourceType`, `zoneTag`, `reportPeriod`, `createdAt`, `ap_manufacturer`, `radio_interface[]`, `channel_info[]`, `geo_location`, `mld_radio_interface[]`, `serialNumber` |
+| `station-info` | `event`, `tenant_id`, `uuid`, `medium`, `mac`, `network_id`, `device_id`, `ssid`, `bssid`, `ip`, `ipv6[]`, `channel`, `timestamp`, `fp_info`, `capabilities`, `reason_code`, `serialNumber` (of the gateway) |
+| `l1-custom-events` | `deviceId`, `tenantId`, `subscriberId`, `message.paramPath`, `message.paramValue`, `createdTime`, `serialNumber` |
+| `custom-bulk` | `deviceId`, `tenantId`, `subscriberId`, `subscriptionId`, `bulkReportsJson`, `createdTime`, `serialNumber` |
+| `network-history` | `deviceId`, `tenantId`, `message`, `createdTime`, `serialNumber` |
+| `slice_latency_reports` | `tenant_id`, `slice_name`, `home_wifi_id`, `slice_latency[] {mac, time_stamp, min, max, avg}`, `serialNumber` |
+| `slice-health-status-change` | `home_wifi_id`, `tenant_id`, `slice_healths[]`, `serialNumber` |
+
+### Consumer notes
+
+- Serialization is set by the producer's Spring profile: JSON (`local`, `staging`, `staging_without_ssl`), Confluent Avro with Schema Registry (`confluent_avro`, `local_confluent_avro`), or Avro with a fixed schema id in the Confluent wire header and no registry (`custom_mm_avro`, `confluent_mm_avro`, SASL_SSL). Confirm the profile before writing a consumer.
+- Kafka record keys are `null`; no ordering across partitions; no backfill. Consumer groups and offsets are the consumer's job.
+- Exchange before go-live: bootstrap servers, security protocol (PLAINTEXT / SSL / SASL_SSL, often OAUTHBEARER), certificates or OAuth material, ACLs, topic names, serialization and schema ids.
 
 ---
 
@@ -1531,7 +1618,7 @@ GET /networks/{homeWifiId}/recommendations
 
 **Swagger:** `measures#/Recommendations/networksHomeWifiIdRecommendationsGet`
 
-For live-data-based problems: run diagnostics first (`POST /diagnostics`), wait for completion, then call this.
+For live-data-based problems: run diagnostics first (`POST /networks/{homeWifiId}/diagnostics`), wait for completion, then call this.
 
 ---
 
@@ -1562,7 +1649,7 @@ Config fields: enable/disable problem types, `visible_to_user` flag, sample dura
 
 ```
 GET   /networks/{homeWifiId}/config/recommendations
-PATCH /networks/{homeWifiId}/config/recommendations/{recommendationId}
+PATCH /networks/{homeWifiId}/config/recommendation/{recommendationId}
 ```
 
 **Swagger:** `measures#/Recommendations/networksHomeWifiIdConfigRecommendationsGet`
@@ -1612,7 +1699,7 @@ Use `ignore` to suppress all problems for a subscriber; `ignored_devices` for a 
 ### Get pending/missed notifications
 
 ```
-GET /subscribers/oss-bss/events
+GET /subscribers/queued_devices
 ```
 
 **Swagger:** `subscribers#/OssBss Event/getsQueuedDevices`
@@ -1625,10 +1712,10 @@ GET /subscribers/oss-bss/events
 
 | Action | Method | Path | Swagger |
 |---|---|---|---|
-| Get data collection status | GET | `/networks/{homeWifiId}/privacy-data/status` | `home-hub#/Privacy Data/networksHomeWifiIdPrivacyDataStatusGet` |
-| Enable data collection | PUT | `/networks/{homeWifiId}/privacy-data/status` | `...StatusPut` |
-| Disable data collection | PUT | `/networks/{homeWifiId}/privacy-data/status` | Same endpoint, different body |
-| Get collected private data (CSV) | GET | `/networks/{homeWifiId}/privacy-data` | `...networksHomeWifiIdPrivacyDataGet` |
+| Get data collection status | GET | `/networks/{homeWifiId}/privacy_data/status` | `home-hub#/Privacy Data/networksHomeWifiIdPrivacyDataStatusGet` |
+| Enable data collection | PUT | `/networks/{homeWifiId}/privacy_data/status` | `...StatusPut` |
+| Disable data collection | PUT | `/networks/{homeWifiId}/privacy_data/status` | Same endpoint, different body |
+| Get collected private data (CSV) | GET | `/networks/{homeWifiId}/privacy_data` | `...networksHomeWifiIdPrivacyDataGet` |
 
 *Nokia BB (Home Agent) and USP only.*
 
@@ -1877,102 +1964,130 @@ method:   POST (set) / GET (read)
 
 ## Advanced Device Management — USP/TR-069
 
-**Microservice:** `device-hub`, `home-hub`
+**Microservice:** `device-hub` (path prefix `/devicehub`)
+
+*USP and TR-069 managed CPEs only.*
 
 ### Advanced radio settings
 
 ```
-GET/PUT /devices/{deviceId}/wifi/radios/{radioId}
+GET /devices/{deviceId}/wifi/radios
+PUT /devices/{deviceId}/wifi/radios/{radioId}
 ```
 
-**Swagger:** `device-hub#/WiFi Radios/devicesDeviceIdWifiRadiosGet`
+**Swagger:** `device-hub#/WiFi Radios/devicesDeviceIdWifiRadiosGet` / `devicesDeviceIdWifiRadiosIdPut`
+
+Enable/disable, channel + bandwidth, operating standard, Tx power, max associated devices.
 
 ---
 
 ### Advanced SSID settings
 
 ```
-GET/PATCH /devices/{deviceId}/wifi/vaps
+GET   /devices/{deviceId}/wifi/vaps
+PATCH /devices/{deviceId}/wifi/vaps/{id}
+PUT   /devices/{deviceId}/wifi/vaps/{id}
 ```
 
-**Swagger:** `device-hub#/Virtual Access Points/devicesDeviceIdWifiVapsGet`
+**Swagger:** `device-hub#/Virtual Access Points/devicesDeviceIdWifiVapsGet` / `…VapsIdPatch` / `…VapsIdPut`
+
+Enable/disable SSID, security mode and key, WMM, name, WPS (some models), network type (normal / guest / IoT — 2.4 GHz only), max devices.
 
 ---
 
 ### Port forwarding
 
 ```
-GET/POST/DELETE /devices/{deviceId}/nat/port-mappings
+GET    /devices/{deviceId}/port_forwarding
+POST   /devices/{deviceId}/port_forwarding
+PUT    /devices/{deviceId}/port_forwarding/{id}
+DELETE /devices/{deviceId}/port_forwarding/{id}
 ```
 
-**Swagger:** `device-hub#/NAT/...`
+**Swagger:** `device-hub#/Port Forwarding Rules`
 
 ---
 
 ### LAN DHCP server settings
 
 ```
-GET/PUT /devices/{deviceId}/lan/dhcp
+GET/PATCH              /devices/{deviceId}/dhcpv4_server                 # enable/disable DHCPv4 server
+GET/PATCH              /devices/{deviceId}/dhcpv6_server                 # enable/disable DHCPv6 server
+GET/POST/PATCH/DELETE  /devices/{deviceId}/networks/{id}/dhcpv4_server   # pool: min/max address, lease time, netmask
+GET                    /devices/{deviceId}/leases[/{id}]                 # DHCP v4/v6 leases
 ```
 
-**Swagger:** `device-hub#/LAN/...`
+**Swagger:** `device-hub#/DHCP`
 
 ---
 
 ### LAN IP address and subnet mask
 
 ```
-PUT /devices/{deviceId}/lan/ip
+PATCH /devices/{deviceId}/networks/{id}/dhcpv4_server
 ```
 
-**Swagger:** `device-hub#/LAN/...`
+**Swagger:** `device-hub#/DHCP/devicesDeviceIdNetworksIdDhcpv4ServerPatch`
+
+Set `ip_address` and `ip_netmask`. The LAN IP must be inside the subnet and outside the DHCP range. Reboot the CPE afterwards.
 
 ---
 
 ### Static IP for a station
 
 ```
-POST /devices/{deviceId}/stations/{mac}/static-ip   (assign)
-GET  /devices/{deviceId}/stations/{mac}/static-ip   (get current)
+GET    /devices/{deviceId}/networks/{id}/static_address                         # list
+POST   /devices/{deviceId}/networks/{id}/static_address                         # assign (use "enable" to unset)
+PUT    /devices/{deviceId}/networks/{id}/static_address/{station_mac_address}
+DELETE /devices/{deviceId}/networks/{id}/static_address/{station_mac_address}
 ```
 
-**Swagger:** `device-hub#/Stations/...`
+**Swagger:** `device-hub#/DHCP/devicesDeviceIdNetworksIdStaticAddressPost` / `…StaticAddressGet`
 
 ---
 
 ### WAN settings
 
 ```
-GET    /devices/{deviceId}/wan
-PUT    /devices/{deviceId}/wan/{wanId}
-DELETE /devices/{deviceId}/wan/{wanId}
+GET    /devices/{deviceId}/networks          # read all WAN/LAN interfaces
+GET    /devices/{deviceId}/networks/{id}
+PUT    /devices/{deviceId}/networks/{id}     # update WAN (USP only)
+DELETE /devices/{deviceId}/networks/{id}     # delete WAN interface (USP only)
+GET    /devices/{deviceId}/networks/{id}/status
 ```
 
-**Swagger:** `device-hub#/WAN/...`
+**Swagger:** `device-hub#/Networks/devicesDeviceIdNetworksGet` / `devicesDeviceIdNetworksIdPut` / `devicesDeviceIdNetworksIdDelete`
+
+Read: interface type (bridge/router) and service list (Nokia only), name, status, IPv4/IPv6, PPPoE, VLAN, DNS. Update: enable, IP mode (v4/v6/dual), static or DHCP addressing, VLAN, PPPoE credentials, NAT, DNS, default gateway.
 
 ---
 
 ## QoS / Airtime Management
 
-**Microservice:** `device-hub`
+**Microservice:** `station-profiles`
+
+*Certain third-party CPEs (Home Agent) only.*
 
 ### List prioritized devices
 
 ```
-GET /devices/{deviceId}/qos/priority
+GET /networks/{homeWifiId}/member_profiles
+GET /networks/{homeWifiId}/member_profiles/{memberId}
 ```
 
-**Swagger:** `device-hub#/QoS/...`
+**Swagger:** `station-profiles#/Station profile/networksHomeWifiIdMemberProfilesGet`
 
 ---
 
 ### Set/reset device prioritization
 
 ```
-PUT /devices/{deviceId}/qos/priority/{stationMac}
+PUT /networks/{homeWifiId}/member_profiles/{memberId}
 ```
 
-**Swagger:** `device-hub#/QoS/...`
+**Swagger:** `station-profiles#/Station profile/networksHomeWifiIdMemberProfilesMemberIdPut`
+
+Body fields: `atf_priority` (`HIGH` to set, `NORMAL` to reset), `atf_duration` (0 = always).
 
 ---
 
@@ -1980,7 +2095,27 @@ PUT /devices/{deviceId}/qos/priority/{stationMac}
 
 **Microservice:** `acs-proxy`
 
-Wraps Nokia ACS/HDM (TR-069) server operations. *Nokia Broadband (finepoint) devices only unless noted.*
+Wraps Nokia HDM (TR-069 ACS) operations. HDM is licensed separately. *Nokia Broadband devices only unless noted.*
+
+### Device provisioning in HDM
+
+```
+POST   /device                         # provision device into HDM          (acs-proxy#/Device/postDevice)
+GET    /device/{acs_device_id}         # validate provisioning             (acs-proxy#/Device/getDevice)
+DELETE /device/{acs_device_id}         # delete from HDM                   (acs-proxy#/Device/deleteDevice)
+POST   /tenant/{tenant_id}/device/{device_id}   # update tenant of an existing device
+```
+
+### Backups, firmware, operation status
+
+```
+GET  /devicebackups/{device_id}                         # list backups              (Device Backups/getDeviceBackups)
+POST /devicebackups/{device_id}/backup                  # trigger backup            (Device Backups/triggerDeviceBackup)
+POST /devicebackups/{device_id}/restore/{backup_id}     # trigger restore           (Device Backups/triggerRestoreWithDownload)
+GET  /firmware_images/{device_id}                       # firmware available        (Firmware/getFirmwareImagesList)
+POST /firmware_images/{device_id}                       # trigger firmware upgrade  (Firmware/postFirmwareImage)
+POST /operations/{operation_id}/                        # status: success / failed / in progress (Operation Status/getOperationStatus)
+```
 
 ### Device search & retrieval
 
@@ -1990,16 +2125,20 @@ GET /devices/{device_id}                  # get device details from ACS
 DELETE /devices/{device_id}               # delete device from ACS
 ```
 
-### Device data access
+### Device data access (TR-069 data model browser)
 
 ```
 GET /devices/{device_id}/config           # full device configuration from ACS
 GET /devices/{device_id}/config_tags      # filtered config name/value pairs (?params=[...])
 GET /devices/{device_id}/cached_params    # cached parameter tags (?refresh=true &params=[...])
-GET /devices/{device_id}/browse/{data_model_path}  # browse TR-069 data model tree
-GET /devices/{device_id}/log              # device log entries (?size=1000 &sort=descending &start_dt &end_dt)
+GET /devices/{device_id}/browse/{data_model_path}  # next level of the TR-069 tree, e.g. /browse/Device.
+GET /devices/{device_id}/log              # device log: RPCs, results, Informs (?start_dt=2025-09-12%2004:58:38 &size &sort)
 GET /devices/{device_id}/firmwares        # firmware history list
 ```
+
+**Swagger:** `acs-proxy#/ACS/devicesDeviceIdBrowseDataModelPathGet`, `acs-proxy#/ACS/devicesDeviceIdLogGet`
+
+The browse call returns what is in the ACS database (refreshed on reboot, on Get/Set RPCs and by campaigns). Each entry: `id`, `parameterName`, `type` (`object` for branches), `value`, `writable`, `updated`. Log timestamps are GMT+0.
 
 ### Device operations
 
@@ -2007,8 +2146,8 @@ GET /devices/{device_id}/firmwares        # firmware history list
 PUT  /devices/{device_id}/refresh         # refresh device params in ACS (?full_refresh=true)
 POST /devices/{device_id}/system/reboot   # reboot device via ACS
 POST /devices/{device_id}/system/factory_reset  # factory reset via ACS
-POST /devices/{device_id}/sync_operations   # synchronous TR-069 Get/Set (body: {rpc, parameters})
-POST /devices/{device_id}/async_operations  # asynchronous TR-069 Get/Set (body: {rpc, parameters})
+POST /devices/{device_id}/sync_operations   # synchronous TR-069 RPC (Get/Set/Add/Delete)
+POST /devices/{device_id}/async_operations  # asynchronous TR-069 RPC; check the result in /log
 ```
 
 **sync/async_operations body:**
@@ -2030,27 +2169,29 @@ PUT /devices/{device_id}/system/backup    # trigger backup (body: {backup: {url,
 PUT /devices/{device_id}/system/restore   # trigger restore with download (body: {restore: {url, ...}})
 ```
 
-### Provisioning (legacy Swagger names)
-
-| Action | Swagger |
-|---|---|
-| Provision device into HDM | `acs-proxy#/.../provisionDevice` |
-| Validate HDM provision | `acs-proxy#/.../validateProvision` |
-| Trigger firmware upgrade via HDM | `acs-proxy#/.../triggerUpgrade` |
-| Get operation status | `acs-proxy#/.../getOperationStatus` |
-
 ---
 
 ## Analytics Dashboard
 
-**Microservice:** `dashboard-bff`
+**Microservices:** `measures`, `activity-log`
 
-| Endpoint | Swagger |
-|---|---|
-| Performance reports | `dashboard-bff#/Analytics/...` |
-| Device ranking | `dashboard-bff#/Analytics/...` |
-| Quality indicators | `dashboard-bff#/Analytics/...` |
-| Device connection activity | `dashboard-bff#/Analytics/...` |
+*Needs device events, so TR-069 managed devices are not included.*
+
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| List report types | GET | `/reports/types` | `measures#/Reports/getReportTypes` |
+| List reports (type, start, end) | GET | `/reports` | `measures#/Reports/getReports` |
+| Download report (CSV) | GET | `/reports/{report_id}/download` (the `href` from the list) | `measures#/Reports/downloadReport` |
+| Top 100 worst devices for a type and day | GET | `/reports/types/{report_type}/ranking` | `measures#/Reports/getReportRanking` |
+| Quality indicators of a device | GET | `/devices/{deviceId}/quality_indicators` | `measures#/WiFi health - Quality/devicesDeviceIdQualityIndicatorsGet` |
+| Quality indicators of the network | GET | `/networks/{homeWifiId}/quality_indicators` | `measures#/WiFi health - Quality` |
+| Device connection activity | GET | `/networks/{networkId}/devices/{deviceId}/connection_activity` | `activity-log#/Networks/getDeviceConnectionActivity` |
+
+**Ranking:** `from`/`to` one day apart, `page=1`, `size=100`.
+
+**Quality indicators:** overall, coverage, OBSS and noise, computed hourly; filter by band, start, end (default last 24 h, max 30 days). A missing hour/band, or an empty array, means all Good — or the device was off; check connection activity to tell which. "Good" can include a single threshold breach in the hour.
+
+The "backhaul" report type is only for Nokia and USP devices.
 
 ---
 
@@ -2072,15 +2213,17 @@ FCC RDOF compliance uses the same `/schedules` API (see [Campaigns](#campaigns))
 
 **Microservice:** `upgrader`
 
-```
-GET  /devices/{deviceId}/backup/config       # get available configs
-POST /devices/{deviceId}/backup              # trigger backup
-GET  /devices/{deviceId}/backup              # get available backups
-POST /devices/{deviceId}/restore             # trigger restore
-GET  /devices/{deviceId}/operations/{opId}   # poll operation status
-```
+*USP and TR-069 managed CPEs; depends on the vendor's `Device.DeviceInfo.VendorConfigFile` support. For HDM without USP, see [HDM Integration](#hdm-integration). A backup can only be restored to the same device.*
 
-**Swagger:** `upgrader#/Backup/...`
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| Configs available for backup/restore | GET | `/devices/{deviceId}/configs` | `upgrader#/Configs/devicesDeviceIdConfigsGet` |
+| Trigger backup | POST | `/devices/{deviceId}/configs/{id}/backup` | `upgrader#/Configs/devicesDeviceIdConfigsIdBackupPost` |
+| List backups (kept 30 days by default; TR-069: last one) | GET | `/devices/{deviceId}/backups` | `upgrader#/Configs/devicesDeviceIdBackupsGet` |
+| Trigger restore | POST | `/devices/{deviceId}/configs/{id}/restore` | `upgrader#/Configs/devicesDeviceIdConfigsIdRestorePost` |
+| Poll operation status | GET | `/devices/{deviceId}/operations/{id}` | `upgrader#/Operations/devicesDeviceIdOperationsIdGet` |
+
+Backup and restore return only an operation id. Status updates depend on the CPE sending its completion event, so keep your own polling timeout.
 
 ---
 
@@ -2088,150 +2231,220 @@ GET  /devices/{deviceId}/operations/{opId}   # poll operation status
 
 **Microservice:** `upgrader`
 
-```
-POST   /firmware                          # provision firmware image
-DELETE /firmware/{imageId}                # delete provisioned firmware
-GET    /firmware                          # list all uploaded images
-GET    /devices/{deviceId}/firmware       # get current firmware on device
-POST   /devices/{deviceId}/firmware/upgrade  # trigger upgrade
-GET    /devices/{deviceId}/operations/{opId} # poll operation status
-```
+*Provisioning: USP only (for TR-069 upload the image to the CDS and set the URI in the HDM EUI). Apply/poll: USP and TR-069. An extender needs its own USP agent. For HDM without USP, see [HDM Integration](#hdm-integration).*
 
-**Swagger:** `upgrader#/Firmware/...`
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| Provision a firmware image (upload, or a URL + credentials), per model | POST | `/provision` | `upgrader#/provision/provisionPost` |
+| Upload the file for a provision | POST | `/provision/{provision_id}/upload` | `upgrader#/Provision` |
+| List provisioned files | GET | `/provision` | `upgrader#/Provision` |
+| Delete a provisioned image | DELETE | `/provision/{provision_id}` | `upgrader#/provision/provisionProvisionIdDelete` |
+| Provisioned images for this device's model | GET | `/devices/{deviceId}/uploads/{type}` (`type` = firmware) | `upgrader#/Configs/devicesDeviceIdUploadsTypeGet` |
+| Firmware images on the CPE (boot, application…) | GET | `/devices/{deviceId}/firmwares` | `upgrader#/Upgrader/devicesDeviceIdFirmwaresGet` |
+| Trigger upgrade (provisioned image → CPE firmware object) | PUT | `/devices/{deviceId}/firmwares/{id}` | `upgrader#/Upgrader/devicesDeviceIdFirmwaresIdPut` |
+| Poll operation status | GET | `/devices/{deviceId}/operations/{id}` | `upgrader#/Operations/devicesDeviceIdOperationsIdGet` |
+
+`GET/POST /devices/{deviceId}/upgrade` and `/upgrade/{id}` are **deprecated**.
+
+---
+
+## Push Configuration File
+
+**Microservice:** `upgrader`
+
+*Same rules as firmware. Corteca does not read the file: the CPE applies it through a vendor config data model object (one generic object, or one per config type).*
+
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| Provision a configuration file, per model | POST | `/provision` | `upgrader#/provision/provisionPost` |
+| Delete provisioned file | DELETE | `/provision/{provision_id}` | `upgrader#/provision/provisionProvisionIdDelete` |
+| Provisioned config files for this model | GET | `/devices/{deviceId}/uploads/{type}` (`type` = config) | `upgrader#/Configs/devicesDeviceIdUploadsTypeGet` |
+| Download a provisioned file | GET | `/provision/{provision_id}/download` | `upgrader#/Provision/provisionProvisionIdDownloadGet` |
+| Config objects on the CPE | GET | `/devices/{deviceId}/configs` | `upgrader#/Configs/devicesDeviceIdConfigsGet` |
+| Trigger config push | PUT | `/devices/{deviceId}/configs/{id}` | `upgrader#/Configs/devicesDeviceIdConfigsIdPut` |
+| Poll operation status | GET | `/devices/{deviceId}/operations/{id}` | `upgrader#/Operations/devicesDeviceIdOperationsIdGet` |
+
+Don't push to or show a CPE config object with `use_for_backup_restore: false` that isn't meant for pushing.
 
 ---
 
 ## Container Apps Management
 
-**Microservice:** `container-management`, `application-management`
+**Microservices:** `container-management`, `device-hub`
+
+*USP devices that support `Device.SoftwareModules.` only.*
 
 ### On-device container management
 
-```
-GET    /devices/{deviceId}/containers/available           # containers available for install
-GET    /devices/{deviceId}/containers                     # installed containers
-GET    /devices/{deviceId}/containers/{containerId}       # container details
-GET    /devices/{deviceId}/containers/metadata            # all container metadata
-PATCH  /devices/{deviceId}/containers/{containerId}/autostart
-POST   /devices/{deviceId}/containers/{containerId}/start
-POST   /devices/{deviceId}/containers/{containerId}/stop
-POST   /devices/{deviceId}/containers/install
-DELETE /devices/{deviceId}/containers/{containerId}       # uninstall
-PUT    /devices/{deviceId}/containers/{containerId}       # update
-GET    /devices/{deviceId}/containers/operations/{opId}   # poll status
-GET    /devices/{deviceId}/containers/events              # events history
-```
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| Containers available for this device (all versions; group by UUID) | GET | `/containers` | `container-management#/containers/containersGet` |
+| Containers on the device | GET | `/devices/{deviceId}/containers/deployment_units` (device-hub) | `device-hub#/Container management/devicesDeviceIdContainersDeploymentUnitsGet` |
+| One container's details | GET | `/devices/{deviceId}/containers/deployment_units/{du_id}` (device-hub) | `…DeploymentUnitsDuIdGet` |
+| Metadata of active containers | GET | `/devices/{deviceId}/containers/active` | `container-management#/Container management/devicesDeviceIdContainersActiveGet` |
+| Autostart / start (`Active`) / stop (`Idle`) | PATCH | `/devices/{deviceId}/containers/deployment_units/{du_id}/execution_units/{eu_id}` (device-hub) | `…DuIdExecutionUnitsEuIdPatch` |
+| Install (uuid + version) | POST | `/devices/{deviceId}/containers/deployment_units` | `container-management#/…/devicesDeviceIdContainersDeploymentUnitsPost` |
+| Update to another version | PUT | `/devices/{deviceId}/containers/deployment_units/{du_id}` | `…DeploymentUnitsDuIdPut` |
+| Uninstall | DELETE | `/devices/{deviceId}/containers/deployment_units/{du_id}` | `…DeploymentUnitsDuIdDelete` |
+| Operation status (install/update/uninstall) | GET | `/devices/{deviceId}/operations/{operation_id}` | `container-management#/Operations/devicesDeviceIdOperationsOperationIdGet` |
+| Container events history | GET | `/devices/{deviceId}/containers/events` | `…devicesDeviceIdContainersEventsGet` |
+
+Install, update and uninstall return only an operation id.
 
 ### Statistics
 
 ```
-GET /containers/{containerId}/install-count               # total installations
-GET /containers/{containerId}/install-limit               # max installation limit
-GET /containers/{containerId}/install-stats               # installation statistics
+GET /containers/{uuid}/counts     # total installations
+GET /containers/{uuid}/limits     # max installation limit
+GET /containers/{uuid}/trends     # installed / uninstalled / failed / factory reset / device removed, over a period
 ```
 
 ### Corteca Marketplace
 
 ```
-GET /marketplace/containers                 # available containers
-POST /marketplace/containers/{id}/purchase  # purchase
-GET /marketplace/containers/{id}/compatibility
-GET /marketplace/containers/{id}/license
-GET /marketplace/categories
-GET /marketplace/statuses
-GET /marketplace/target-users
+GET  /apps/{uuid}/platform                  # available versions / compatibility with CPE firmware (empty for cloud apps)
+PUT  /purchase/apps/{uuid}/requests         # purchase workflow; once purchased the app shows in the console
+GET  /licenses                              # license details (link to terms)
+POST /licenses/{device_id}/applications/{uuid}/revoke
+GET  /categories
+GET  /status                                # preview / production / prototype
+GET  /target_users                          # care agent / network admin / subscriber
 ```
 
 ---
 
 ## L2 API
 
-**Microservices:** `ouife`, `fmserver`, `proactive-engine`
+**Microservices:** `ouife`, `fmserver`, `proactive-engine`, `measures`
 
-### Network device metrics (historical CSV)
+*Needs events and periodic data, so TR-069 managed devices are not supported. All `ouife` paths end in `/ouifeapi`. A "master of tenants" user passes the tenant in `X-Realm-Id`.*
 
-```
-GET /devices/{deviceId}/metrics
-```
+### Network device metrics (Advanced metrics)
 
-**Swagger:** `ouife#/Metrics/...`
+| Data | Path | Swagger |
+|---|---|---|
+| AP metrics: channel utilization, US/DS traffic, station tx/rx rates | `GET /devices/{deviceId}/inspect/ouifeapi` | `ouife#/devices/getApDetails` |
+| MLD BSSID metrics | `GET /devices/{deviceId}/mldbssid/{mld_bssid}/ouifeapi` | `ouife#/devices/getMldbssidDetails` |
+| MLD station metrics | `GET /devices/{deviceId}/mldbssid/{mld_bssid}/station/{sta_id}/ouifeapi` | `ouife#/devices/getMLDBssidStationDetails` |
+| Affiliated BSSID metrics | `GET /devices/{deviceId}/affbssid/{aff_bssid}/ouifeapi` | `ouife#/devices/getAffliatedBssidDetails` |
+| Affiliated station metrics | `GET /devices/{deviceId}/affbssid/{aff_bssid}/station/{sta_id}/ouifeapi` | `ouife#/devices/getAffliatedBssidStationDetails` |
 
----
+Times in UTC. Last 24 h: 15-min granularity, max 3 h per query. Older: 1-h granularity, up to 7 days per query. MLD / affiliated calls: WiFi 7 USP devices.
 
 ### Events & alarms
 
-| Scope | Swagger |
-|---|---|
-| Device-level events | `ouife#/Events/getDeviceEvents` |
-| Device-level alarms | `ouife#/Alarms/getDeviceAlarms` |
-| Cluster-level events | `ouife#/Events/getClusterEvents` |
-| Cluster-level alarms | `ouife#/Alarms/getClusterAlarms` |
-| Tenant-level alarms | `fmserver#/Alarms/getTenantAlarms` |
-| Custom alarms | `ouife#/Alarms/getCustomAlarms` |
-| Device steering events | `ouife#/Steering/getSteeringEvents` |
+| Scope | Path | Swagger | Limits |
+|---|---|---|---|
+| Events, one device or whole cluster (CSV, ≤ 10K rows) | `GET /events/ouifeapi` | `ouife#/events/getEvents` | ≤ 24 h |
+| Alarms, one device or cluster (CSV; one row per device + category) | `GET /alarms/{severity}/search/ouifeapi` | `ouife#/alarms/getAlarms` | ≤ 7 days |
+| Alarm details (JSON) | `GET /alarms/details/ouifeapi` | | ≤ 7 days |
+| Alarm history, cluster (CSV; every status change) | `GET /alarms/history/ouifeapi` | `ouife#/alarms/getAlarmHistory` | ≤ 7 days |
+| Steering events, cluster (CSV, per device or raw) | `GET /steering/details/ouifeapi` | `ouife#/steering/getClients` | ≤ 24 h |
+| Tenant alarms (JSON) | `GET /alarms/{severity}` (fmserver) | `fmserver#/alarms/getAlarms` | ≤ 7 days |
 
----
+### Custom alarms (USP)
+
+Threshold alarms on read-only integer TR-181 attributes that change slowly (not e.g. station RSSI). Corteca does not validate the choice.
+
+| Action | Path | Swagger |
+|---|---|---|
+| Add / update alarm config | `PUT /configalarm/ouifeapi` | `ouife#/ConfigAlarm/addAlarmConfig` |
+| List all | `GET /configalarm/ouifeapi` | `ouife#/ConfigAlarm/getAllAlarmConfig` |
+| Get one | `GET /configalarm/{alarmConfigCategory}/ouifeapi` | `ouife#/ConfigAlarm/getAlarmConfig` |
+| Delete (from devices and cloud) | `DELETE /configalarm/{alarmConfigCategory}/ouifeapi` | `ouife#/ConfigAlarm/deleteAlarmConfig` |
+| Custom alarm categories | `GET /alarms/custom/categories/ouifeapi` | |
 
 ### DFS statistics
 
 ```
-GET /devices/{deviceId}/dfs-stats
+GET /devices/{deviceId}/dfs_report/ouifeapi
 ```
 
-**Swagger:** `ouife#/DFS/getDfsStats`
+**Swagger:** `ouife#/devices/getDfsSummary` — radar detections; UTC, ≤ 14 days. `ouife#/info/getAllRadarImpactedAps` lists APs hit by radar in the last 24 h inside a geo boundary.
 
----
-
-### Device location
+### Device location / summary
 
 ```
-GET/PUT /devices/{deviceId}/location
+GET   /devices/{deviceId}/summary/ouifeapi    # location, profile, groups, channel management; root: prohibited channels
+PATCH /devices/{deviceId}/location/ouifeapi   # set location
 ```
 
-**Swagger:** `ouife#/Location/...`
+**Swagger:** `ouife#/devices/getApSummary` / `updateLocation`
 
----
-
-### MLO steering configuration
+### MLO steering configuration (root, WiFi 7 USP)
 
 ```
-GET/PUT /devices/{deviceId}/mlo-steering
+GET/PUT /devices/{deviceId}/mloSteerEnable/ouifeapi
 ```
 
-**Swagger:** `ouife#/MLO/...`
+**Swagger:** `ouife#/devices/getMloSteerEnable` / `setMloSteerEnable`
 
----
-
-### Prohibited channel configuration
+### Prohibited channel configuration (mesh root; applied to all extenders)
 
 ```
-GET/PUT /devices/{deviceId}/prohibited-channels
+PATCH /devices/{deviceId}/prohibitedchannel/ouifeapi
 ```
 
-**Swagger:** `ouife#/Channels/...`
+**Swagger:** `ouife#/devices/updateProhibitedChannel`
 
----
-
-### Manual WiFi optimization trigger
+### Manual WiFi optimization trigger (mesh root)
 
 ```
-POST /devices/{deviceId}/optimize-wifi
+POST /devices/{deviceId}/optimizewifi/ouifeapi
 ```
 
-**Swagger:** `ouife#/Optimization/...`
+**Swagger:** `ouife#/devices/triggerWifiOptimization` — may change channel, bandwidth and Tx power on every mesh AP, based on the latest periodic report.
 
----
+### Supported models (L2 license)
+
+```
+GET    /info/supportedmodels/ouifeapi                 # models and radio capabilities   (getSupportedModels)
+GET    /info/supportedmodels/capabilities/ouifeapi    # capabilities (JSON)              (getModelsCapabilities)
+PUT    /info/supportedmodels/capabilities/ouifeapi    # add/update model via CSV, incl. noise bias (updateModelInfo)
+DELETE /info/supportedmodels/capabilities/ouifeapi    # delete model config              (deleteModelInfo)
+```
+
+### Network device location report (DeploymentReports)
+
+CSV per device: MAC, model, CustomerID, latitude, longitude, area group name (or NULL). For all devices or per area group.
+
+```
+POST /reports/generate/ouifeapi                       # body {"type": "devicelocation", "group_id": "<optional area group>"} (generateDeploymentReport)
+GET  /reports/{report_id}/ouifeapi                    # {id, tenantId, type, status SUCCESS|IN_PROGRESS|FAILED, time, file_name} (getDeploymentReport)
+GET  /reports/{report_id}/download_report/ouifeapi    # download the CSV                       (downloadDeploymentReport)
+GET  /reports/ouifeapi                                # all reports; ?report_type=devicelocation &page=0 &size=200 (getAllDeploymentReports)
+```
+
+### Area groups (KML)
+
+```
+POST /gnp/group/areagroupkml/ouifeapi                    # create area group from a KML polygon   (postAreaGroupKml)
+PUT  /gnp/group/{group_id}/areagroupkml/ouifeapi         # update its boundary from a KML file    (updateAreaGroupKml)
+GET  /gnp/group/{group_id}/areagroupkml/ouifeapi         # download as KML, with area profile     (getAreaGroupKml)
+GET  /gnp/group/{group_id}/download_device/ouifeapi      # CSV of device MACs in the area group   (downloadDevicesPerAreaGroup)
+```
+
+`group_id` is the area group's id or name. Create/update take `multipart/form-data` with one file field `kmlFile` (polygon + RRM profile).
+
+### Devices in a geographic box
+
+Box = top-left and bottom-right corners: `tl_latitude`, `tl_longitude`, `br_latitude`, `br_longitude` (required).
+
+```
+GET /info/connectivitystatus                    # NOTE: no /ouifeapi suffix   (getConnectivityStatus)
+GET /info/dfsradar/detection/ouifeapi           # radar-impacted APs, last 24 h (getAllRadarImpactedAps)
+```
+
+| Call | Other query params | Response |
+|---|---|---|
+| Connectivity status | `filter` `CONNECTED` / `DISCONNECTED` / `BOTH` (default), `date_start` (`yyyy-MM-dd'T'HH:mm:ss` UTC, within 7 days; default last 24 h), `maxDevicesPerStatus` | `{devices: [{connectionStatus, devicesList[]}], state, reason}` |
+| Radar-impacted APs | `date_start` (required), `number` (required, max APs returned) | `{aps: [{primMac, name, latitude, longitude, locType, dfsRadarDetectionCount, …}], state, reason}` |
+
+All `ouife` calls accept an optional `X-Realm-Id` header (master-of-tenants users).
 
 ### Proactive reboot campaigns
 
-```
-POST   /proactive/rules          # create rule
-GET    /proactive/rules          # list rules
-PUT    /proactive/rules/{ruleId} # update rule
-DELETE /proactive/rules/{ruleId} # delete rule
-```
-
-**Swagger:** `proactive-engine#/...`
+See [Proactive Engine](#proactive-engine). A rule's per-device result report is also available via `measures#/Reports/getReports`.
 
 ---
 
@@ -2297,6 +2510,19 @@ POST   /provision/{provision_id}/upload    # upload JavaScript file (?modules=co
 | `arguments` | Input argument definitions |
 | `hooks` | Trigger conditions: `{ type: "DEVICE_OPERATIONS", apis: [...] }` |
 | `enable` | Active state |
+
+**Script package:** webpack-bundled, zipped, runs on Node.js. Entry point:
+
+```js
+export async function execute(eurekaClient, deviceId, origin, metaData, input_args) {
+  // origin: triggering event, e.g. "BOOT" (event-based schedules)
+  // metaData: event payload {device_id, online, usp_device, model, endpoint_id, software_version, role}
+  // input_args: { data: [{ key, value }] } (schedule campaigns)
+  return new JSResponseDTO(faultCode, faultMessage, payload);
+}
+```
+
+Run it from a campaign (events such as `BOOTSTRAP`, `NEW_DEVICE` for zero-touch onboarding, or a schedule) with `action_data: { provisioned_ids: [...], input_text: "..." }`, or on devicehub calls via `hooks`.
 
 ---
 
@@ -2401,12 +2627,218 @@ GET    /rules/conditions                   # list available condition types and 
 | `model` | Filter by device model |
 | `maclist` | Comma-separated MAC list |
 
+To target a MAC list, send the CSV as `multipart/form-data`; for a per-model rule send `application/json`. Results are kept 30 days.
+
 ### Reports & trends
 
 ```
 GET /rules/{rule_id}/reports               # execution results for last 30 days (default)
 GET /rules/{rule_id}/trends                # trends for a rule (?from &to — ISO 8601, max 30 days)
 ```
+
+---
+
+## Data Model Access (rest-usp)
+
+**Microservice:** `rest-usp` (no Swagger)
+
+*All USP managed devices. Only the data model supported by the device + firmware combination (learned on first connection) is exposed. TR-069 devices: see [HDM Integration](#hdm-integration) (`/browse`, `/log`, `sync_operations`).*
+
+```
+POST /rest-usp/agents/{endpointId}/message?timeout=59&device_id={deviceMac}
+```
+
+`endpointId` is the USP endpoint, e.g. `os::089BB9-ALCLEB3F5121` (deployment report column "USP end point ID"). Errors follow the [USP error codes](https://usp.technology/specification/index.htm#sec:error-codes).
+
+| `msgType` | `body.request` | Use |
+|---|---|---|
+| `GET_SUPPORTED_DM` | `getSupportedDm: { objPaths: ["Device.WiFi."], firstLevelOnly, returnCommands, returnEvents, returnParams }` | Schema |
+| `GET` | `get: { param_paths: ["Device.WiFi.Radio.*.Enable"] }` | Values |
+| `SET` | `set: { allowPartial, updateObjs: [{ objPath, paramSettings: [{ param, value, required }] }] }` | Write |
+| `OPERATE` | `operate: { command: "Device.FactoryReset()", command_key, send_resp, input_args }` | Sync/async commands |
+| `ADD` | `add: { allowPartial, createObjs: [{ objPath, param_settings: [...] }] }` | Create instance |
+| `DELETE` | `delete: { objPaths: ["Device.LocalAgent.Controller.[EndpointID==\"x\"]."] }` | Delete instance |
+
+Every message: `{ "header": { "msgId": "1234", "msgType": "GET" }, "body": { "request": { ... } } }`.
+
+### Device logs (USP)
+
+| Log | Path | Swagger |
+|---|---|---|
+| Historical: every SET request/response and sync/async operation result; filter by time, `command_key` or message id | `GET /usp-mqtt-logger/devices/{deviceId}/logs` | `usp-mqtt-logger#/Logs/get_devices__device_id__logs` |
+| Live stream (Server-Sent Events): all events except periodic bulk data, requests and responses | `GET /usp-mqtt-logger/devices/{deviceId}/live_logs` | `usp-mqtt-logger#/Logs/get_devices__device_id__live_logs` |
+
+Async operation-complete logs only appear if the device has a subscription for that event.
+
+---
+
+## Corteca AI MCP Server
+
+Endpoint `https://{corteca-host}/ai/mcp` (Streamable HTTP). Every request needs `Authorization: Bearer <token>`; without it the server returns 401. Needs an L1+L2+L3 license.
+
+OAuth discovery / dynamic client registration is **not supported yet**: the client must take manual OAuth settings or a bearer token you supply.
+
+| Option | How |
+|---|---|
+| A — local/desktop client | Authorization code + PKCE with public client `corteca-ai-mcp-public` (no secret), scopes `openid profile email`. Authorization URL `https://{auth-host}/sso/realms/{realm}/protocol/openid-connect/auth`, token URL `…/openid-connect/token`. Whitelisted redirect URIs: `http://127.0.0.1:3000/callback`, `http://127.0.0.1:8080/callback`, `http://localhost:3118/callback`, `http://localhost:8080/callback`, `http://localhost:8787/callback`, `http://127.0.0.1:19876/mcp/oauth/callback` |
+| B — backend | Client credentials with a private client id/secret from Nokia (one per service recommended); no refresh token |
+| C — static bearer | Any valid Corteca API token (e.g. from `POST /auth/token`); refresh it yourself |
+
+Tools: `retrieve-network-data`, `analyze-network`, `troubleshoot-network` (read-only, AI-generated — verify before acting). See CLAUDE.md for arguments and observed behaviour.
+
+---
+
+## Other Operations
+
+### Deployment reports
+
+**Microservice:** `device-management`
+
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| Trigger report generation (returns request id) | POST | `/reports/{report_type}/generate` | `device-management#/Reports/reportsReportTypeGeneratePost` |
+| Generation status | GET | `/reports/{report_id}` | `device-management#/Reports/reportsReportIdGet` |
+| List available reports (deployment / application) | GET | `/reports` | `device-management#/Reports/reportsGet` |
+| Download a generated report | GET | `/reports/{report_id}/download_report` | `device-management#/Reports/reportsReportIdDownloadReportGet` |
+| Direct CSV (filters `online`, `model`, `software_version`, `never_connected`, `app_report`, `app_uuid`) — **deprecated** | POST | `/reports/devicestatus/download` | `device-management#/Reports/reportsDevicestatusDownloadPost` |
+
+### Offline data model (last known values)
+
+```
+GET /device-management/devices/{deviceId}/config
+```
+
+**Swagger:** `device-management#/Device Management/devicesDeviceIdConfigGet` — values captured at boot and on value change; dedicated platforms, needs Nokia to configure which objects are kept. USP only.
+
+### Fiber optical metrics
+
+```
+GET /devicehub/devices/{deviceId}/optical_interfaces
+```
+
+**Swagger:** `device-hub#/Fiber Optical Metrics/getOpticalInterfaces` — USP devices with an optical interface.
+
+### FWA metrics
+
+```
+GET /dashboard-bff/devices/{deviceId}/cellular/info
+```
+
+**Swagger:** `dashboard-bff#/DeviceCellularInfo` — Nokia FWA gateways/receivers; read from the FastMile Controller when present, else via CGI from the device.
+
+### F-Secure (advanced parental control)
+
+**Microservice:** `station-profiles`, path `/subscribers/{subscriber_id}/…`. Separate license; Nokia BB devices with the F-Secure container.
+
+| Action | Method | Path |
+|---|---|---|
+| Enable subscription (returns manifest key to push via ACS) | POST | `/secure/subscription` |
+| Disable | DELETE | `/secure/subscription` |
+| Suspend / resume | PUT | `/secure/subscription` |
+| Status | GET | `/secure/subscription/status` |
+| Content filtering of a profile | GET / PATCH | `/profiles/{profile_id}` |
+
+### Home Agent processes
+
+**Microservice:** `device-hub`, path `/devices/{deviceId}/processes/{process_name}/…` — Home Agent devices only. Useful processes: `apcloud` (L2 connectivity), `plasmodium` (L1 connectivity).
+
+| Action | Method | Path suffix |
+|---|---|---|
+| Status | GET | `status` |
+| Get / set UCI configuration | GET / PATCH | `configuration` |
+| Start / stop / restart | PUT | `start` / `stop` / `restart` |
+
+### Presence (push notifications to the mobile app)
+
+**Microservice:** `home-hub`. Nokia BB, some Home Agent third-party CPEs and USP devices.
+
+| Action | Method | Path |
+|---|---|---|
+| Get / set network access policy (new devices) | GET / PUT | `/networks/{homeWifiId}/policies` |
+| Reset network policy to `allow_and_ignore` | DELETE | `/networks/{homeWifiId}/policies` |
+| Get / set station policy (+ schedule: days, start/end in CPE time zone) | GET `/members` / PATCH `/members/{id}` | field `policy` |
+
+Policies: `ask_before` (notify + block; not for stations on Nokia BB), `allow_and_notify`, `allow_and_ignore`. No repeat notification for a reconnect within 5 minutes.
+
+### Console rebranding and "Other applications"
+
+**Microservice:** `dashboard-bff`
+
+```
+PUT    /console/ux_resources        # upload light_logo.svg, dark_logo.svg (70×16–140×32 px, transparent) and a .css palette
+GET    /plugins                     # "Other applications" cards visible to the caller's role
+POST   /plugins                     # name, group, roles, redirect_url
+PATCH  /plugins/{plugin_id}
+DELETE /plugins/{plugin_id}
+```
+
+### Shards (platforms > 2M devices)
+
+**Microservice:** `device-provisioning`
+
+```
+GET   /shards                # all shards
+POST  /shards                # create (admin, on the primary shard)
+GET   /shards/{shard_id}
+PATCH /shards/{shard_id}
+PATCH /devices/{mac}         # update tenant and shard of a device
+```
+
+Planned shard of a device: `device-provisioning#/Provisioning/devicesMacGet`. Connected shard: the device status call (`device-management /devices/{deviceId}/status`).
+
+### Custom metrics (bulk data profiles, USP)
+
+Same Monitors API as custom events (`activity-log#/Monitors/createActivityLogMonitor`, `updateActivityLogMonitor`, `deleteActivityLogMonitor`, `listActivityLogMonitors`). Per profile: manufacturer + models, mode (external HTTPS collector with URL/credentials, or console + Kafka), reporting interval (≥ 1 h), and parameters (short name, reference path, display `TABLE` / `LINE_CHART`). History kept 7 days; max 2 subscriptions × 25 paths. Includes MLD AP / STA metrics on WiFi 7.
+
+### Bulk delete devices from Corteca (Annex B)
+
+1. If the device is online (`GET /device-management/devices/{MAC}/status?timeout=50&refresh=true`), send a rest-usp `SET`: `Device.BulkData.Profile.[Alias==http-usp-stats-periodic-metrics-bulk].Enable=false`, and random `ControllerCode` / `ProvisioningCode` on `Device.LocalAgent.Controller.[Alias==NWCC].`
+2. Remove the association: `subscribers` bulk dissociation (CSV), or `home-hub` `DELETE /networks/{homeWifiId}/topology[/{deviceId}]`. Deletion finishes in the background.
+3. De-provision: `device-provisioning#/Provisioning/deleteAllCredentials` so the device can't reconnect.
+
+### USP Operations campaigns
+
+**Microservice:** `usp-operations`. Define an operation once, then create scheduler rules (event or schedule based) that use its `operation_id`; results appear as custom columns in the schedule report. Default limit: 2 operations per tenant.
+
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| List (optional `?hardware_model=`) | GET | `/operations` | `usp-operations#/Operations/listOperations` |
+| Create (returns `{operation_id}`) | POST | `/operations` | `createOperation` |
+| Get one | GET | `/operations/{operation_id}` | `getOperation` |
+| Update (`verb` and `command_type` can't change → 400) | PUT | `/operations/{operation_id}` | `updateOperation` |
+| Delete (also deletes every rule bound to it; idempotent) | DELETE | `/operations/{operation_id}` | `deleteOperation` |
+
+**Body** (`name`, `hardware_model`, `verb` required):
+
+| Field | Description |
+|---|---|
+| `name`, `description` | Display |
+| `hardware_model` | e.g. `BeaconG6` |
+| `data_model` | e.g. `urn:broadband-forum-org:tr-181-2-12-0` |
+| `verb` | `GET`, `SET`, `OPERATE`, `ADD`, `DELETE` |
+| `command_type` | `CMD_SYNC`, `CMD_ASYNC`, `CMD_UNKNOWN` (OPERATE) |
+| `path` | Required for SET (container path; `args` is flattened under it) and OPERATE (command, e.g. `Device.IP.Diagnostics.IPPing()`); for GET only when `fields` is empty |
+| `fields` | GET only: up to 10 full data-model paths, sent as-is (`*` allowed) |
+| `args` | SET: leaf → value map; OPERATE: command input arguments; GET: `{}` |
+
+```json
+{ "name": "Read WiFi radios", "hardware_model": "BeaconG6", "verb": "GET",
+  "fields": ["Device.WiFi.Radio.*.Channel", "Device.WiFi.Radio.*.OperatingChannelBandwidth"], "args": {} }
+```
+
+### Subscriber custom tags
+
+**Microservice:** `subscribers`. Up to 5 tags per tenant; names unique; name, description and value ≤ 64 characters (name starts with a letter, value with a letter or digit). Tags show in the console, deployment reports and performance reports. Optional header `TENANT_ID`.
+
+| Action | Method | Path | Swagger |
+|---|---|---|---|
+| List tags | GET | `/tags` | `subscribers#/Custom tags/getAllTags` |
+| Create tag (`{name, description}`) | POST | `/tags` | `createTag` |
+| Get tag | GET | `/tags/{tag_id}` | `getTag` |
+| Rename / redescribe | PATCH | `/tags/{tag_id}` | `updateTag` |
+| Delete tag | DELETE | `/tags/{tag_id}` | `deleteTag` |
+
+Set a subscriber's values through the association calls (`POST /subscribers`, `PUT /subscribers`, `PATCH /subscribers/{uuid}`) with `"custom_tags": [{"tag_id": "...", "tag_value": "..."}]`; an empty `tag_value` removes it. `GET /subscribers/{uuid}` returns them.
 
 ---
 
